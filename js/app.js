@@ -1,24 +1,18 @@
 /**
  * Controller Utama Aplikasi LogiGraph
- * Mengelola state peta Leaflet, titik multi-tujuan pada jaringan jalan asli OSM,
+ * Mengelola peta Leaflet dengan Rute Pengantaran Tetap (Read-Only / Tidak Dapat Diubah),
  * animasi penelusuran BFS/DFS, caching memori antar-tab, serta tabel analisis & riwayat.
  */
 
 (() => {
-  const INDONESIA_CENTER = [-2.5489, 118.0149];
-  const INDONESIA_ZOOM = 5;
-
-  const PRESETS = {
-    bandung: { label: 'Alun-Alun Bandung', lat: -6.9218, lng: 107.6071, zoom: 15 },
-    jakarta: { label: 'Monas & Thamrin Jakarta', lat: -6.1754, lng: 106.8272, zoom: 15 }
-  };
+  const DEFAULT_CENTER = [-6.9126, 107.611];
+  const DEFAULT_ZOOM = 14;
 
   const state = {
     activeTab: 'mapTab',
-    clickMode: 'warehouse', // 'warehouse' | 'stop'
-    currentAreaName: 'Indonesia',
-    stops: [], // { id, role: 'warehouse' | 'stop', label, lat, lng }
-    stopSeq: 0,
+    selectedRouteId: null,
+    currentAreaName: '',
+    stops: [], // Read-only dari LogiFixedRoutes
     graph: null,
     bfsResult: null,
     dfsResult: null,
@@ -60,17 +54,13 @@
     el.mobileDrawer = document.getElementById('mobileDrawer');
     el.tabPanels = document.querySelectorAll('.tab-panel');
 
-    el.locationSearchInput = document.getElementById('locationSearchInput');
-    el.searchLocationBtn = document.getElementById('searchLocationBtn');
-    el.searchResultsBox = document.getElementById('searchResultsBox');
-    el.modeBtns = document.querySelectorAll('.mode-btn');
-    el.presetBtns = document.querySelectorAll('[data-preset]');
+    el.fixedRouteSelect = document.getElementById('fixedRouteSelect');
+    el.fixedRouteDesc = document.getElementById('fixedRouteDesc');
 
     el.mapLoadingOverlay = document.getElementById('mapLoadingOverlay');
     el.mapLoadingText = document.getElementById('mapLoadingText');
 
     el.modeHintText = document.getElementById('modeHintText');
-    el.resetAllBtn = document.getElementById('resetAllBtn');
     el.stopsList = document.getElementById('stopsList');
     el.toggleBfsLayer = document.getElementById('toggleBfsLayer');
     el.toggleDfsLayer = document.getElementById('toggleDfsLayer');
@@ -168,7 +158,7 @@
       return;
     }
 
-    map = L.map('mapCanvas').setView(INDONESIA_CENTER, INDONESIA_ZOOM);
+    map = L.map('mapCanvas').setView(DEFAULT_CENTER, DEFAULT_ZOOM);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors'
@@ -179,8 +169,6 @@
     bfsLayer = L.layerGroup().addTo(map);
     dfsLayer = L.layerGroup().addTo(map);
     markersLayer = L.layerGroup().addTo(map);
-
-    map.on('click', handleMapClick);
   }
 
   /**
@@ -215,61 +203,49 @@
   }
 
   /**
-   * Mengatur mode klik peta (Gudang / Tujuan / Blokir Jalan).
+   * Memuat pilihan Rute Tetap ke dropdown dan mengunci rute terpilih secara read-only.
    */
-  function setClickMode(mode) {
-    state.clickMode = mode;
-    el.modeBtns.forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.mode === mode);
-    });
-
-    if (mode === 'warehouse') {
-      el.modeHintText.textContent = 'Klik peta untuk menentukan atau memindahkan titik Gudang (awal).';
-    } else {
-      el.modeHintText.textContent = 'Klik peta untuk menambah titik Tujuan pengantaran paket.';
+  function populateFixedRoutesDropdown() {
+    const routes = LogiFixedRoutes.getAllRoutes();
+    el.fixedRouteSelect.innerHTML = '';
+    for (let i = 0; i < routes.length; i++) {
+      const r = routes[i];
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = r.id + ' — ' + r.name;
+      el.fixedRouteSelect.appendChild(opt);
     }
   }
 
-  function handleMapClick(e) {
-    const lat = Number(e.latlng.lat.toFixed(6));
-    const lng = Number(e.latlng.lng.toFixed(6));
+  function selectFixedRoute(routeId) {
+    const route = LogiFixedRoutes.getRouteById(routeId);
+    state.selectedRouteId = route.id;
+    state.currentAreaName = route.areaName;
+    state.stops = route.stops.map((s) => ({
+      id: s.id,
+      role: s.role,
+      label: s.label,
+      lat: s.lat,
+      lng: s.lng
+    }));
 
-    if (map.getZoom() < 12) {
-      showToast('Zoom peta lebih dekat ke level kota/jalan agar titik lebih presisi.', '');
-    }
-
-    if (state.clickMode === 'warehouse') {
-      const existingIdx = state.stops.findIndex((s) => s.role === 'warehouse');
-      if (existingIdx !== -1) {
-        state.stops[existingIdx].lat = lat;
-        state.stops[existingIdx].lng = lng;
-      } else {
-        state.stops.unshift({
-          id: 'W0',
-          role: 'warehouse',
-          label: 'Gudang',
-          lat,
-          lng
-        });
-      }
-      // Otomatis pindah ke mode tambah tujuan setelah gudang terpasang
-      if (state.stops.length === 1) {
-        setClickMode('stop');
-      }
-    } else if (state.clickMode === 'stop') {
-      state.stopSeq++;
-      state.stops.push({
-        id: 'S' + state.stopSeq,
-        role: 'stop',
-        label: 'Tujuan ' + state.stopSeq,
-        lat,
-        lng
-      });
-    }
+    el.fixedRouteSelect.value = route.id;
+    el.fixedRouteDesc.textContent = route.description;
+    state.bfsResult = null;
+    state.dfsResult = null;
+    state.lastRunKey = null;
+    state.viewCache.analysisKey = null;
+    el.saveHistoryBtn.disabled = true;
 
     invalidateGraphOnly();
+    resetMetricCards();
     renderStopsUI();
     renderMarkers();
+
+    if (map && state.stops.length >= 2) {
+      const bounds = L.latLngBounds(state.stops.map((s) => [s.lat, s.lng]));
+      map.fitBounds(bounds.pad(0.25));
+    }
   }
 
   function invalidateGraphOnly() {
@@ -279,16 +255,6 @@
     if (bfsLayer) bfsLayer.clearLayers();
     if (dfsLayer) dfsLayer.clearLayers();
     stopAnimation(true);
-  }
-
-  function renumberStopLabels() {
-    let idx = 1;
-    for (let i = 0; i < state.stops.length; i++) {
-      if (state.stops[i].role === 'stop') {
-        state.stops[i].label = 'Tujuan ' + idx;
-        idx++;
-      }
-    }
   }
 
   function renderMarkers() {
@@ -320,17 +286,6 @@
   function renderStopsUI() {
     el.stopsList.innerHTML = '';
 
-    if (state.stops.length === 0) {
-      const li = document.createElement('li');
-      li.className = 'stop-item';
-      const span = document.createElement('span');
-      span.className = 'stop-coords';
-      span.textContent = 'Belum ada titik. Cari area lalu klik peta untuk memasang Gudang & Tujuan.';
-      li.appendChild(span);
-      el.stopsList.appendChild(li);
-      return;
-    }
-
     for (let i = 0; i < state.stops.length; i++) {
       const s = state.stops[i];
       const li = document.createElement('li');
@@ -351,79 +306,9 @@
       info.appendChild(badge);
       info.appendChild(coords);
 
-      const actions = document.createElement('div');
-      actions.className = 'stop-actions';
-
-      if (s.role === 'stop') {
-        const upBtn = document.createElement('button');
-        upBtn.type = 'button';
-        upBtn.className = 'icon-btn';
-        upBtn.title = 'Naikkan urutan';
-        upBtn.textContent = 'Naik';
-        upBtn.disabled = i <= 1;
-        upBtn.addEventListener('click', () => moveStop(i, -1));
-
-        const downBtn = document.createElement('button');
-        downBtn.type = 'button';
-        downBtn.className = 'icon-btn';
-        downBtn.title = 'Turunkan urutan';
-        downBtn.textContent = 'Turun';
-        downBtn.disabled = i >= state.stops.length - 1;
-        downBtn.addEventListener('click', () => moveStop(i, 1));
-
-        actions.appendChild(upBtn);
-        actions.appendChild(downBtn);
-      }
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'icon-btn danger';
-      delBtn.title = 'Hapus titik';
-      delBtn.textContent = 'Hapus';
-      delBtn.addEventListener('click', () => removeStop(i));
-      actions.appendChild(delBtn);
-
       li.appendChild(info);
-      li.appendChild(actions);
       el.stopsList.appendChild(li);
     }
-  }
-
-  function moveStop(index, delta) {
-    const target = index + delta;
-    if (target < 1 || target >= state.stops.length) return;
-    const temp = state.stops[index];
-    state.stops[index] = state.stops[target];
-    state.stops[target] = temp;
-    renumberStopLabels();
-    renderStopsUI();
-    renderMarkers();
-    if (state.graph) {
-      computeAndDrawRoutes();
-    }
-  }
-
-  function removeStop(index) {
-    state.stops.splice(index, 1);
-    renumberStopLabels();
-    invalidateGraphOnly();
-    renderStopsUI();
-    renderMarkers();
-  }
-
-  function resetAllPoints() {
-    state.stops = [];
-    state.stopSeq = 0;
-    state.bfsResult = null;
-    state.dfsResult = null;
-    state.lastRunKey = null;
-    state.viewCache.analysisKey = null;
-    invalidateGraphOnly();
-    renderStopsUI();
-    renderMarkers();
-    resetMetricCards();
-    setClickMode('warehouse');
-    el.saveHistoryBtn.disabled = true;
   }
 
   function resetMetricCards() {
@@ -668,51 +553,6 @@
       animLayer.clearLayers();
     }
     el.animProgressFill.style.width = '0%';
-  }
-
-  /* ================= PENCARIAN ALAMAT INDONESIA ================= */
-  async function handleSearchLocation() {
-    const query = el.locationSearchInput.value.trim();
-    if (query.length < 2) {
-      showToast('Ketik minimal 2 huruf nama kota, kecamatan, atau jalan.', 'error');
-      return;
-    }
-
-    el.searchLocationBtn.disabled = true;
-    el.searchLocationBtn.textContent = 'Mencari...';
-
-    try {
-      const results = await LogiMapService.searchLocation(query);
-      el.searchResultsBox.innerHTML = '';
-
-      if (results.length === 0) {
-        const emptyBtn = document.createElement('div');
-        emptyBtn.className = 'search-result-item';
-        emptyBtn.textContent = 'Lokasi tidak ditemukan. Coba kata kunci lebih umum.';
-        el.searchResultsBox.appendChild(emptyBtn);
-      } else {
-        results.forEach((loc) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'search-result-item';
-          btn.textContent = loc.displayName;
-          btn.addEventListener('click', () => {
-            map.setView([loc.lat, loc.lng], 15);
-            state.currentAreaName = loc.displayName.split(',')[0];
-            el.searchResultsBox.classList.add('hidden');
-            showToast('Peta dipindahkan ke ' + state.currentAreaName, 'success');
-          });
-          el.searchResultsBox.appendChild(btn);
-        });
-      }
-
-      el.searchResultsBox.classList.remove('hidden');
-    } catch (err) {
-      showToast(err.message || 'Gagal mencari lokasi.', 'error');
-    } finally {
-      el.searchLocationBtn.disabled = false;
-      el.searchLocationBtn.textContent = 'Cari';
-    }
   }
 
   /* ================= SIMPAN & TAB ANALISIS ================= */
@@ -1061,7 +901,13 @@
       lat: t.lat,
       lng: t.lng
     }));
-    state.stopSeq = state.stops.filter((s) => s.role === 'stop').length;
+
+    const matchedRoute = LogiFixedRoutes.getAllRoutes().find((r) => r.areaName === rec.namaArea);
+    if (matchedRoute) {
+      state.selectedRouteId = matchedRoute.id;
+      el.fixedRouteSelect.value = matchedRoute.id;
+      el.fixedRouteDesc.textContent = matchedRoute.description;
+    }
 
     invalidateGraphOnly();
     renderStopsUI();
@@ -1086,38 +932,17 @@
       el.mobileMenuBtn.setAttribute('aria-expanded', String(!hidden));
     });
 
-    el.modeBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        setClickMode(btn.dataset.mode);
-        if (state.graph) renderGraphEdgesLayer();
-      });
+    el.fixedRouteSelect.addEventListener('change', () => {
+      selectFixedRoute(el.fixedRouteSelect.value);
     });
 
-    el.presetBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const p = PRESETS[btn.dataset.preset];
-        if (!p || !map) return;
-        map.setView([p.lat, p.lng], p.zoom);
-        state.currentAreaName = p.label;
-        showToast('Peta diarahkan ke ' + p.label + '. Silakan klik peta untuk titik Gudang & Tujuan.', '');
-      });
-    });
-
-    el.searchLocationBtn.addEventListener('click', handleSearchLocation);
-    el.locationSearchInput.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') handleSearchLocation();
-    });
     document.addEventListener('click', (ev) => {
-      if (!ev.target.closest('.search-row')) {
-        el.searchResultsBox.classList.add('hidden');
-      }
       if (!ev.target.closest('.nav-overflow-wrap')) {
         el.mobileDrawer.classList.add('hidden');
         el.mobileMenuBtn.setAttribute('aria-expanded', 'false');
       }
     });
 
-    el.resetAllBtn.addEventListener('click', resetAllPoints);
     el.runRoutingBtn.addEventListener('click', handleRunRouting);
 
     el.toggleBfsLayer.addEventListener('change', drawRoutePolylines);
@@ -1222,8 +1047,9 @@
   function init() {
     cacheElements();
     initMap();
+    populateFixedRoutesDropdown();
     bindEvents();
-    renderStopsUI();
+    selectFixedRoute(LogiFixedRoutes.getAllRoutes()[0].id);
     renderHistoryView();
   }
 

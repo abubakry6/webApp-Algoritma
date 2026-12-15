@@ -95,40 +95,20 @@
         <!-- Kolom Kiri: Peta + Toolbar -->
         <div class="map-column">
           <div class="card map-toolbar-card">
-            <div class="search-row">
-              <div class="search-input-wrap">
-                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <div class="fixed-route-bar">
+              <div class="fixed-route-select-group">
+                <label for="fixedRouteSelect" class="fixed-route-label">Rute Pengantaran Tetap:</label>
+                <select id="fixedRouteSelect" class="select-md fixed-route-select"></select>
+              </div>
+              <span class="locked-badge" title="Titik gudang dan tujuan telah ditetapkan oleh sistem dan tidak dapat diubah">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
-                <input
-                  type="text"
-                  id="locationSearchInput"
-                  placeholder="Cari kota, kecamatan, atau jalan di Indonesia..."
-                  autocomplete="off"
-                />
-                <button type="button" id="searchLocationBtn" class="btn btn-primary btn-sm">Cari</button>
-              </div>
-              <div id="searchResultsBox" class="search-results hidden"></div>
+                <span>Rute Terkunci (Read-Only)</span>
+              </span>
             </div>
-
-            <div class="mode-row">
-              <div class="mode-group" role="group" aria-label="Mode Klik Peta">
-                <button type="button" class="mode-btn active" data-mode="warehouse">
-                  <span class="dot dot-warehouse"></span>
-                  <span>Set Gudang</span>
-                </button>
-                <button type="button" class="mode-btn" data-mode="stop">
-                  <span class="dot dot-stop"></span>
-                  <span>Tambah Tujuan</span>
-                </button>
-              </div>
-
-              <div class="quick-area-group">
-                <button type="button" class="btn btn-ghost btn-xs" data-preset="bandung">Area Bandung</button>
-                <button type="button" class="btn btn-ghost btn-xs" data-preset="jakarta">Area Jakarta</button>
-              </div>
-            </div>
+            <p id="fixedRouteDesc" class="fixed-route-desc"></p>
           </div>
 
           <div class="card map-card">
@@ -154,9 +134,9 @@
             <div class="panel-header">
               <div>
                 <h2 class="panel-title">Daftar Titik Pengantaran</h2>
-                <p class="panel-subtitle" id="modeHintText">Klik peta untuk menentukan titik Gudang (awal).</p>
+                <p class="panel-subtitle" id="modeHintText">Titik Gudang dan Tujuan telah ditetapkan sistem (tidak dapat diubah).</p>
               </div>
-              <button type="button" id="resetAllBtn" class="btn btn-ghost btn-xs">Reset</button>
+              <span class="badge badge-slate">Terkunci</span>
             </div>
 
             <ul id="stopsList" class="stops-list"></ul>
@@ -398,6 +378,7 @@
     crossorigin=""
   ></script>
   <script src="js/storage.js"></script>
+  <script src="js/fixedRoutes.js"></script>
   <script src="js/graph.js"></script>
   <script src="js/mapService.js"></script>
   <script src="js/algorithms.js"></script>

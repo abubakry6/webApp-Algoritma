@@ -1,11 +1,10 @@
 /**
  * Modul Layanan Peta OpenStreetMap (LogiGraph)
- * Mengelola pencarian alamat (Nominatim) dan pengambilan jaringan jalan (Overpass API)
+ * Mengambil jaringan jalan asli (Overpass API) untuk rute tetap yang telah ditentukan
  * lengkap dengan validasi radius aman dan fallback endpoint publik.
  */
 
 const LogiMapService = (() => {
-  const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
   const OVERPASS_ENDPOINTS = [
     'https://overpass-api.de/api/interpreter',
     'https://overpass.kumi.systems/api/interpreter',
@@ -64,47 +63,6 @@ const LogiMapService = (() => {
       east.toFixed(3);
 
     return { south, west, north, east, bboxKey, spanKm };
-  }
-
-  /**
-   * Mencari alamat/kota di Indonesia melalui Nominatim API.
-   */
-  async function searchLocation(query) {
-    const clean = String(query || '').trim();
-    if (clean.length < 2) {
-      return [];
-    }
-
-    const params = new URLSearchParams({
-      q: clean,
-      format: 'jsonv2',
-      addressdetails: '1',
-      countrycodes: 'id',
-      limit: '6'
-    });
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
-
-    try {
-      const res = await fetch(NOMINATIM_URL + '?' + params.toString(), {
-        headers: { Accept: 'application/json' },
-        signal: controller.signal
-      });
-      if (!res.ok) {
-        throw new Error('Server pencarian alamat sedang sibuk (' + res.status + ').');
-      }
-      const data = await res.json();
-      return Array.isArray(data)
-        ? data.map((item) => ({
-            displayName: item.display_name || clean,
-            lat: parseFloat(item.lat),
-            lng: parseFloat(item.lon)
-          }))
-        : [];
-    } finally {
-      clearTimeout(timer);
-    }
   }
 
   /**
@@ -184,7 +142,6 @@ const LogiMapService = (() => {
 
   return {
     computeSafeBoundingBox,
-    searchLocation,
     fetchRoadNetwork
   };
 })();

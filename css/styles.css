@@ -244,11 +244,54 @@ select:focus-visible {
   padding: 0.85rem;
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.5rem;
 }
 
-.search-row {
-  position: relative;
+.fixed-route-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.fixed-route-select-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 220px;
+}
+
+.fixed-route-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--navy-900);
+}
+
+.fixed-route-select {
+  flex: 1;
+  min-width: 210px;
+}
+
+.locked-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.65rem;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  color: var(--slate-700);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.fixed-route-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--slate-600);
 }
 
 .search-input-wrap {
@@ -284,78 +327,6 @@ select:focus-visible {
 
 .search-input-wrap input:focus {
   outline: none;
-}
-
-.search-results {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  z-index: 1000;
-  max-height: 240px;
-  overflow-y: auto;
-}
-
-.search-result-item {
-  width: 100%;
-  text-align: left;
-  padding: 0.65rem 0.85rem;
-  border: none;
-  border-bottom: 1px solid var(--bg-subtle);
-  background: transparent;
-  color: var(--slate-700);
-  font-size: 0.82rem;
-  cursor: pointer;
-  transition: var(--transition);
-}
-
-.search-result-item:hover {
-  background: var(--bfs-soft);
-  color: var(--navy-900);
-}
-
-.mode-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.mode-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.mode-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.42rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--slate-700);
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition);
-}
-
-.mode-btn:hover {
-  background: var(--bg-subtle);
-  border-color: var(--border-strong);
-}
-
-.mode-btn.active {
-  background: var(--navy-900);
-  color: #ffffff;
-  border-color: var(--navy-900);
 }
 
 .dot {
