@@ -151,16 +151,18 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 ================================================================================
 
 - **Status Arsitektur & Lingkungan Aktif:**
-  - Tahap: Implementasi Modul Selesai (Siap Uji & Deploy).
+  - Tahap: Revisi Read-Only Peta Selesai (Siap Uji & Deploy).
   - Arsitektur Terpasang: Modular Frontend Web App (`index.html`, `css/styles.css`, `js/storage.js`, `js/graph.js`, `js/mapService.js`, `js/algorithms.js`, `js/export.js`, `js/app.js`).
   - Peta & API: Leaflet 1.9.4 + OpenStreetMap + Nominatim + Overpass API (3 mirror fallback + cache area lokal).
 - **Skema Penyimpanan Aktif:**
-  - `LogiGraphRiwayatPengiriman` di `localStorage` dengan ID sekuensial `LOG-YYYYMMDD-XXX` (`MAX + 1`) dan query Search/Filter/Pagination di `js/storage.js`.
+  - `LogiGraphRiwayatPengiriman` di `localStorage` dengan ID sekuensial `LOG-YYYYMMDD-XXX` (`MAX + 1`) dan query Search/Filter/Pagination (`ALL`, `BFS_CLOSER`, `DFS_CLOSER`) di `js/storage.js`.
   - `LogiGraphCacheJaringanJalan` di `localStorage` (maksimal 3 area terakhir) untuk efisiensi query Overpass API.
 - **Logika Bisnis & Formula Hitung Berlaku:**
+  - Peta jalan bersifat **read-only** murni mengikuti jaringan jalan asli OpenStreetMap (pengguna tidak dapat memblokir, memodifikasi, atau mengubah ruas jalan).
   - Jaringan jalan OSM disederhanakan ke simpul persimpangan (degree != 2) + titik pin pengguna yang di-snap ke komponen terhubung terbesar, dengan jarak nyata Haversine (meter/km) dan geometri lengkungan jalan terjaga.
   - Multi-Tujuan diselesaikan berurutan per segmen menggunakan `LogiAlgorithms.runMultiStop` untuk BFS (queue) dan DFS (stack iteratif), sembari merekam `visitedOrder` untuk animasi langkah.
-  - Blokir jalan menandai `edgeId` pada `blockedEdges` Set agar dilewati BFS/DFS dan memicu perhitungan rute alternatif.
 - **Log Pembaruan Resmi:**
   - `2026-12-15`: Penyusunan Blueprint awal `prd.md` dan implementasi lengkap modul Web App **LogiGraph**.
+  - `2026-12-15`: Revisi peta menjadi **murni read-only** sesuai jaringan jalan asli OpenStreetMap (fitur blokir/ubah jalan dihapus lintas-modul).
+
 

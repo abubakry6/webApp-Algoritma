@@ -1,7 +1,7 @@
 /**
  * Modul Algoritma Pencarian Graf: BFS & DFS (LogiGraph)
- * Mendukung pencarian 1 tujuan maupun Multi-Tujuan berurutan,
- * penghormatan ruas jalan yang diblokir (macet), dan perekaman langkah untuk animasi.
+ * Mendukung pencarian 1 tujuan maupun Multi-Tujuan berurutan pada jaringan jalan asli
+ * dan perekaman langkah untuk animasi.
  */
 
 const LogiAlgorithms = (() => {
@@ -57,7 +57,7 @@ const LogiAlgorithms = (() => {
   /**
    * Menjalankan Breadth-First Search (BFS) untuk satu segmen (startId -> goalId).
    */
-  function runBfsSegment(graph, startId, goalId, blockedEdges) {
+  function runBfsSegment(graph, startId, goalId) {
     const t0 = performance.now();
 
     if (startId === goalId) {
@@ -88,7 +88,6 @@ const LogiAlgorithms = (() => {
 
       for (let i = 0; i < neighbors.length; i++) {
         const edge = neighbors[i];
-        if (blockedEdges.has(edge.edgeId)) continue;
         if (visited.has(edge.to)) continue;
 
         visited.add(edge.to);
@@ -148,7 +147,7 @@ const LogiAlgorithms = (() => {
   /**
    * Menjalankan Depth-First Search (DFS) iteratif untuk satu segmen (startId -> goalId).
    */
-  function runDfsSegment(graph, startId, goalId, blockedEdges) {
+  function runDfsSegment(graph, startId, goalId) {
     const t0 = performance.now();
 
     if (startId === goalId) {
@@ -197,7 +196,6 @@ const LogiAlgorithms = (() => {
       const neighbors = graph.adj.get(curr) || [];
       for (let i = neighbors.length - 1; i >= 0; i--) {
         const edge = neighbors[i];
-        if (blockedEdges.has(edge.edgeId)) continue;
         if (visited.has(edge.to)) continue;
 
         stack.push({
@@ -244,7 +242,7 @@ const LogiAlgorithms = (() => {
   /**
    * Menjalankan algoritma pilihan secara berurutan pada rute Multi-Tujuan.
    */
-  function runMultiStop(graph, snappedStops, algoType, blockedEdges) {
+  function runMultiStop(graph, snappedStops, algoType) {
     const algoFn = algoType === 'DFS' ? runDfsSegment : runBfsSegment;
     const segments = [];
     const combinedCoords = [];
@@ -259,7 +257,7 @@ const LogiAlgorithms = (() => {
     for (let i = 0; i < snappedStops.length - 1; i++) {
       const fromStop = snappedStops[i];
       const toStop = snappedStops[i + 1];
-      const segResult = algoFn(graph, fromStop.nodeId, toStop.nodeId, blockedEdges);
+      const segResult = algoFn(graph, fromStop.nodeId, toStop.nodeId);
 
       segments.push({
         fromLabel: fromStop.label,

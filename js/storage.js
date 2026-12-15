@@ -17,16 +17,15 @@ const LogiStorage = (() => {
     TANGGAL_WAKTU: 1,
     NAMA_AREA: 2,
     DAFTAR_TITIK: 3,
-    JALAN_DIBLOKIR: 4,
-    JARAK_BFS_KM: 5,
-    SIMPUL_BFS: 6,
-    EKSPLOR_BFS: 7,
-    WAKTU_BFS_MS: 8,
-    JARAK_DFS_KM: 9,
-    SIMPUL_DFS: 10,
-    EKSPLOR_DFS: 11,
-    WAKTU_DFS_MS: 12,
-    CATATAN: 13
+    JARAK_BFS_KM: 4,
+    SIMPUL_BFS: 5,
+    EKSPLOR_BFS: 6,
+    WAKTU_BFS_MS: 7,
+    JARAK_DFS_KM: 8,
+    SIMPUL_DFS: 9,
+    EKSPLOR_DFS: 10,
+    WAKTU_DFS_MS: 11,
+    CATATAN: 12
   };
 
   function safeReadJson(key, fallback) {
@@ -94,7 +93,6 @@ const LogiStorage = (() => {
       tanggalWaktu: new Date().toISOString(),
       namaArea: String(payload.namaArea || 'Area Peta Pilihan'),
       daftarTitik: Array.isArray(payload.daftarTitik) ? payload.daftarTitik : [],
-      jumlahJalanDiblokir: Number(payload.jumlahJalanDiblokir || 0),
       jarakBfsKm: Number(payload.jarakBfsKm || 0),
       simpulBfs: Number(payload.simpulBfs || 0),
       dieksplorasiBfs: Number(payload.dieksplorasiBfs || 0),
@@ -166,16 +164,13 @@ const LogiStorage = (() => {
         if (hay.indexOf(search) === -1) continue;
       }
 
-      if (filter === 'BLOCKED' && Number(item.jumlahJalanDiblokir || 0) === 0) {
-        continue;
-      }
       if (filter === 'BFS_CLOSER') {
         if (!(item.jarakBfsKm > 0 && (item.jarakDfsKm === 0 || item.jarakBfsKm <= item.jarakDfsKm))) {
           continue;
         }
       }
-      if (filter === 'UNREACHABLE') {
-        if (item.jarakBfsKm > 0 && item.jarakDfsKm > 0) {
+      if (filter === 'DFS_CLOSER') {
+        if (!(item.jarakDfsKm > 0 && item.jarakBfsKm > 0 && item.jarakDfsKm < item.jarakBfsKm)) {
           continue;
         }
       }

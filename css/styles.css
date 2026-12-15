@@ -373,10 +373,6 @@ select:focus-visible {
   background: #059669;
 }
 
-.dot-block {
-  background: #dc2626;
-}
-
 .quick-area-group {
   display: flex;
   gap: 0.35rem;
@@ -456,10 +452,6 @@ select:focus-visible {
 
 .swatch-dfs {
   background: var(--dfs-color);
-}
-
-.swatch-block {
-  background: var(--block-color);
 }
 
 .swatch-visit {
@@ -609,29 +601,6 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-}
-
-.blocked-bar {
-  margin-top: 0.65rem;
-  padding: 0.5rem 0.7rem;
-  border-radius: 8px;
-  background: var(--block-soft);
-  border: 1px solid #fecaca;
-  color: #991b1b;
-  font-size: 0.78rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.btn-link {
-  border: none;
-  background: transparent;
-  color: #b91c1c;
-  font-weight: 600;
-  font-size: 0.78rem;
-  cursor: pointer;
-  text-decoration: underline;
 }
 
 /* Animasi */

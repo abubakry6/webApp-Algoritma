@@ -6,7 +6,7 @@
 - **Peta Jalan Asli (Leaflet + OpenStreetMap + Nominatim + Overpass API):** Cari kota/alamat di Indonesia, pasang titik Gudang & Multi-Tujuan pengantaran, lalu bangun graf persimpangan jalan nyata.
 - **Perbandingan Algoritma BFS vs DFS:** Menghitung total jarak tempuh nyata (km, Haversine), jumlah persimpangan/ruas, jumlah node dieksplorasi, dan waktu komputasi (ms).
 - **Animasi Penelusuran Graf:** Kontrol Play, Pause, +1 Step, dan kecepatan (`1x`, `3x`, `6x`) untuk melihat urutan penelusuran node secara visual.
-- **Simulasi Jalan Macet:** Blokir/buka ruas jalan langsung di peta untuk menguji rute alternatif.
+- **Peta Jalan Asli Read-Only:** Jaringan jalan mengikuti data asli OpenStreetMap tanpa dapat diubah atau dimodifikasi oleh pengguna.
 - **Riwayat & Laporan:** Penomoran otomatis `LOG-YYYYMMDD-XXX`, pencarian, filter, paginasi, serta export ke **CSV** dan **Cetak / PDF**.
 
 ## Struktur Berkas

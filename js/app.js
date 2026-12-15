@@ -1,6 +1,6 @@
 /**
  * Controller Utama Aplikasi LogiGraph
- * Mengelola state peta Leaflet, titik multi-tujuan, blokir jalan macet,
+ * Mengelola state peta Leaflet, titik multi-tujuan pada jaringan jalan asli OSM,
  * animasi penelusuran BFS/DFS, caching memori antar-tab, serta tabel analisis & riwayat.
  */
 
@@ -15,12 +15,11 @@
 
   const state = {
     activeTab: 'mapTab',
-    clickMode: 'warehouse', // 'warehouse' | 'stop' | 'block'
+    clickMode: 'warehouse', // 'warehouse' | 'stop'
     currentAreaName: 'Indonesia',
     stops: [], // { id, role: 'warehouse' | 'stop', label, lat, lng }
     stopSeq: 0,
     graph: null,
-    blockedEdges: new Set(),
     bfsResult: null,
     dfsResult: null,
     lastRunKey: null,
@@ -77,10 +76,6 @@
     el.toggleDfsLayer = document.getElementById('toggleDfsLayer');
     el.toggleGraphLayer = document.getElementById('toggleGraphLayer');
     el.runRoutingBtn = document.getElementById('runRoutingBtn');
-    el.recomputeBlockedBtn = document.getElementById('recomputeBlockedBtn');
-    el.blockedStatusBar = document.getElementById('blockedStatusBar');
-    el.blockedCountText = document.getElementById('blockedCountText');
-    el.clearBlocksBtn = document.getElementById('clearBlocksBtn');
 
     el.animStatusText = document.getElementById('animStatusText');
     el.animAlgoSelect = document.getElementById('animAlgoSelect');
@@ -229,25 +224,13 @@
     });
 
     if (mode === 'warehouse') {
-      el.modeHintText.textContent = 'Klik peta untuk menempatkan atau memindahkan titik Gudang (awal).';
-    } else if (mode === 'stop') {
-      el.modeHintText.textContent = 'Klik peta untuk menambah titik Tujuan pengantaran paket.';
+      el.modeHintText.textContent = 'Klik peta untuk menentukan atau memindahkan titik Gudang (awal).';
     } else {
-      el.modeHintText.textContent =
-        state.graph
-          ? 'Klik salah satu ruas jalan pada peta untuk memblokir/membuka jalur macet.'
-          : 'Muat graf jalan terlebih dahulu sebelum menandai jalan macet.';
+      el.modeHintText.textContent = 'Klik peta untuk menambah titik Tujuan pengantaran paket.';
     }
   }
 
   function handleMapClick(e) {
-    if (state.clickMode === 'block') {
-      if (!state.graph) {
-        showToast('Jalankan "Muat Graf Jalan & Hitung BFS/DFS" dulu untuk memblokir ruas jalan.', 'error');
-      }
-      return;
-    }
-
     const lat = Number(e.latlng.lat.toFixed(6));
     const lng = Number(e.latlng.lng.toFixed(6));
 
@@ -291,14 +274,11 @@
 
   function invalidateGraphOnly() {
     state.graph = null;
-    state.blockedEdges.clear();
     edgePolylines.clear();
     if (graphLayer) graphLayer.clearLayers();
     if (bfsLayer) bfsLayer.clearLayers();
     if (dfsLayer) dfsLayer.clearLayers();
     stopAnimation(true);
-    updateBlockedUI();
-    el.recomputeBlockedBtn.classList.add('hidden');
   }
 
   function renumberStopLabels() {
@@ -458,64 +438,30 @@
   }
 
   /**
-   * Menggambar jaringan graf jalan asli yang bisa diklik untuk blokir macet.
+   * Menggambar jaringan graf jalan asli OpenStreetMap (read-only).
    */
   function renderGraphEdgesLayer() {
     graphLayer.clearLayers();
     edgePolylines.clear();
     if (!state.graph) return;
 
-    const showGraph = el.toggleGraphLayer.checked || state.clickMode === 'block';
+    const showGraph = el.toggleGraphLayer.checked;
+    if (!showGraph) return;
 
     state.graph.edges.forEach((edge, edgeId) => {
-      const isBlocked = state.blockedEdges.has(edgeId);
-      const color = isBlocked ? '#dc2626' : '#64748b';
-      const weight = isBlocked ? 5 : 2;
-      const opacity = isBlocked ? 0.9 : showGraph ? 0.48 : 0.01;
-
       const poly = L.polyline(edge.coords, {
-        color,
-        weight,
-        opacity,
-        dashArray: isBlocked ? '6, 6' : null
+        color: '#64748b',
+        weight: 2,
+        opacity: 0.48
       });
 
-      poly.bindTooltip(
-        edge.name + ' (' + Math.round(edge.distM) + ' m)' + (isBlocked ? ' — DIBLOKIR' : ''),
-        { sticky: true }
-      );
-
-      poly.on('click', (ev) => {
-        if (state.clickMode !== 'block') return;
-        L.DomEvent.stopPropagation(ev);
-        toggleEdgeBlock(edgeId);
+      poly.bindTooltip(edge.name + ' (' + Math.round(edge.distM) + ' m)', {
+        sticky: true
       });
 
       poly.addTo(graphLayer);
       edgePolylines.set(edgeId, poly);
     });
-  }
-
-  function toggleEdgeBlock(edgeId) {
-    if (state.blockedEdges.has(edgeId)) {
-      state.blockedEdges.delete(edgeId);
-    } else {
-      state.blockedEdges.add(edgeId);
-    }
-    updateBlockedUI();
-    renderGraphEdgesLayer();
-    el.recomputeBlockedBtn.classList.remove('hidden');
-    computeAndDrawRoutes();
-  }
-
-  function updateBlockedUI() {
-    const count = state.blockedEdges.size;
-    el.blockedCountText.textContent = count + ' ruas jalan diblokir';
-    if (count > 0) {
-      el.blockedStatusBar.classList.remove('hidden');
-    } else {
-      el.blockedStatusBar.classList.add('hidden');
-    }
   }
 
   /**
@@ -538,8 +484,6 @@
       setMapLoading(true, 'Menyusun graf persimpangan & menjalankan BFS / DFS...');
 
       state.graph = LogiGraphModel.buildRoadGraph(osmJson, state.stops);
-      state.blockedEdges.clear();
-      updateBlockedUI();
       renderGraphEdgesLayer();
       computeAndDrawRoutes();
 
@@ -579,18 +523,8 @@
       }
     }
 
-    state.bfsResult = LogiAlgorithms.runMultiStop(
-      state.graph,
-      orderedSnapped,
-      'BFS',
-      state.blockedEdges
-    );
-    state.dfsResult = LogiAlgorithms.runMultiStop(
-      state.graph,
-      orderedSnapped,
-      'DFS',
-      state.blockedEdges
-    );
+    state.bfsResult = LogiAlgorithms.runMultiStop(state.graph, orderedSnapped, 'BFS');
+    state.dfsResult = LogiAlgorithms.runMultiStop(state.graph, orderedSnapped, 'DFS');
 
     state.lastRunKey = String(Date.now());
     state.viewCache.analysisKey = null;
@@ -628,12 +562,12 @@
     const dfs = state.dfsResult;
     if (!bfs || !dfs) return;
 
-    el.cardBfsDist.textContent = bfs.allReached ? bfs.totalDistKm + ' km' : 'Terblokir';
+    el.cardBfsDist.textContent = bfs.allReached ? bfs.totalDistKm + ' km' : 'Tidak Terjangkau';
     el.cardBfsMeta.textContent = bfs.allReached
       ? bfs.totalEdgeCount + ' ruas dilalui'
       : 'Gagal: ' + bfs.unreachableSegments.join(', ');
 
-    el.cardDfsDist.textContent = dfs.allReached ? dfs.totalDistKm + ' km' : 'Terblokir';
+    el.cardDfsDist.textContent = dfs.allReached ? dfs.totalDistKm + ' km' : 'Tidak Terjangkau';
     el.cardDfsMeta.textContent = dfs.allReached
       ? dfs.totalEdgeCount + ' ruas dilalui'
       : 'Gagal: ' + dfs.unreachableSegments.join(', ');
@@ -787,7 +721,7 @@
     const dfs = state.dfsResult;
     let catatan = 'Rute berhasil ditemukan oleh kedua algoritma.';
     if (!bfs.allReached || !dfs.allReached) {
-      catatan = 'Terdapat segmen yang tidak dapat dijangkau karena jalan diblokir/terputus.';
+      catatan = 'Terdapat segmen yang tidak dapat dijangkau pada jaringan jalan.';
     } else if (bfs.totalDistKm < dfs.totalDistKm) {
       catatan = 'BFS menghasilkan rute lebih pendek dari DFS pada skenario ini.';
     } else if (dfs.totalDistKm < bfs.totalDistKm) {
@@ -803,7 +737,6 @@
         lat: s.lat,
         lng: s.lng
       })),
-      jumlahJalanDiblokir: state.blockedEdges.size,
       jarakBfsKm: bfs.allReached ? bfs.totalDistKm : 0,
       simpulBfs: bfs.totalEdgeCount,
       dieksplorasiBfs: bfs.totalVisitedCount,
@@ -864,15 +797,13 @@
       state.graph.stats.vertexCount +
       ' simpul, ' +
       state.graph.stats.edgeCount +
-      ' ruas jalan (' +
-      state.blockedEdges.size +
-      ' diblokir)';
+      ' ruas jalan asli';
 
     el.analysisSummaryCards.innerHTML = '';
     el.analysisSummaryCards.appendChild(
       createSummaryCard(
         'Total Jarak BFS',
-        bfs.allReached ? bfs.totalDistKm + ' km' : 'Terblokir',
+        bfs.allReached ? bfs.totalDistKm + ' km' : 'Tidak Terjangkau',
         bfs.totalEdgeCount + ' ruas persimpangan',
         'metric-bfs'
       )
@@ -880,7 +811,7 @@
     el.analysisSummaryCards.appendChild(
       createSummaryCard(
         'Total Jarak DFS',
-        dfs.allReached ? dfs.totalDistKm + ' km' : 'Terblokir',
+        dfs.allReached ? dfs.totalDistKm + ' km' : 'Tidak Terjangkau',
         dfs.totalEdgeCount + ' ruas persimpangan',
         'metric-dfs'
       )
@@ -904,9 +835,7 @@
 
     if (!bfs.allReached || !dfs.allReached) {
       el.analysisInsightText.textContent =
-        'Salah satu atau kedua algoritma gagal menjangkau seluruh tujuan karena jalur terblokir (' +
-        state.blockedEdges.size +
-        ' ruas macet) atau terputus pada jaringan jalan. Buka sebagian blokir jalan atau pindahkan pin agar terhubung.';
+        'Salah satu atau kedua algoritma gagal menjangkau seluruh tujuan karena ruas jalan di peta tidak terhubung. Coba pindahkan pin ke jalan utama terdekat.';
     } else {
       const diffKm = Math.abs(dfs.totalDistKm - bfs.totalDistKm).toFixed(2);
       const shorter =
@@ -993,7 +922,7 @@
       const badge = document.createElement('span');
       const ok = bSeg.result.found && dSeg.result.found;
       badge.className = 'badge ' + (ok ? 'badge-dfs' : 'badge-danger');
-      badge.textContent = ok ? 'Terhubung' : 'Terblokir';
+      badge.textContent = ok ? 'Terhubung' : 'Terputus';
       tdStatus.appendChild(badge);
 
       tr.appendChild(tdName);
@@ -1032,7 +961,7 @@
     if (res.items.length === 0) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.colSpan = 6;
+      td.colSpan = 5;
       td.textContent =
         res.totalAll === 0
           ? 'Belum ada riwayat rute tersimpan. Hitung rute di tab Peta & Rute lalu klik Simpan Hasil.'
@@ -1067,16 +996,13 @@
         tdBfs.textContent =
           item.jarakBfsKm > 0
             ? item.jarakBfsKm + ' km (' + item.simpulBfs + ' ruas, ' + item.waktuBfsMs + ' ms)'
-            : 'Terblokir';
+            : 'Tidak Terjangkau';
 
         const tdDfs = document.createElement('td');
         tdDfs.textContent =
           item.jarakDfsKm > 0
             ? item.jarakDfsKm + ' km (' + item.simpulDfs + ' ruas, ' + item.waktuDfsMs + ' ms)'
-            : 'Terblokir';
-
-        const tdBlock = document.createElement('td');
-        tdBlock.textContent = item.jumlahJalanDiblokir + ' ruas';
+            : 'Tidak Terjangkau';
 
         const tdAct = document.createElement('td');
         const actWrap = document.createElement('div');
@@ -1109,7 +1035,6 @@
         tr.appendChild(tdArea);
         tr.appendChild(tdBfs);
         tr.appendChild(tdDfs);
-        tr.appendChild(tdBlock);
         tr.appendChild(tdAct);
         el.historyTableBody.appendChild(tr);
       });
@@ -1194,13 +1119,6 @@
 
     el.resetAllBtn.addEventListener('click', resetAllPoints);
     el.runRoutingBtn.addEventListener('click', handleRunRouting);
-    el.recomputeBlockedBtn.addEventListener('click', computeAndDrawRoutes);
-    el.clearBlocksBtn.addEventListener('click', () => {
-      state.blockedEdges.clear();
-      updateBlockedUI();
-      renderGraphEdgesLayer();
-      computeAndDrawRoutes();
-    });
 
     el.toggleBfsLayer.addEventListener('change', drawRoutePolylines);
     el.toggleDfsLayer.addEventListener('change', drawRoutePolylines);

@@ -122,10 +122,6 @@
                   <span class="dot dot-stop"></span>
                   <span>Tambah Tujuan</span>
                 </button>
-                <button type="button" class="mode-btn" data-mode="block">
-                  <span class="dot dot-block"></span>
-                  <span>Blokir Jalan Macet</span>
-                </button>
               </div>
 
               <div class="quick-area-group">
@@ -146,7 +142,6 @@
             <div class="map-legend">
               <span class="legend-item"><i class="swatch swatch-bfs"></i> Rute BFS</span>
               <span class="legend-item"><i class="swatch swatch-dfs"></i> Rute DFS</span>
-              <span class="legend-item"><i class="swatch swatch-block"></i> Jalan Macet</span>
               <span class="legend-item"><i class="swatch swatch-visit"></i> Penelusuran Animasi</span>
             </div>
           </div>
@@ -188,14 +183,6 @@
                 </svg>
                 <span>Muat Graf Jalan &amp; Hitung BFS/DFS</span>
               </button>
-              <button type="button" id="recomputeBlockedBtn" class="btn btn-secondary btn-block hidden">
-                <span>Hitung Ulang Rute (Jalan Macet Diperbarui)</span>
-              </button>
-            </div>
-
-            <div id="blockedStatusBar" class="blocked-bar hidden">
-              <span id="blockedCountText">0 ruas jalan diblokir</span>
-              <button type="button" id="clearBlocksBtn" class="btn-link">Buka Semua</button>
             </div>
           </div>
 
@@ -360,9 +347,8 @@
           </div>
           <select id="historyFilterSelect" class="select-md" aria-label="Filter riwayat">
             <option value="ALL">Semua Riwayat</option>
-            <option value="BLOCKED">Dengan Simulasi Jalan Macet</option>
             <option value="BFS_CLOSER">BFS Lebih Dekat / Setara DFS</option>
-            <option value="UNREACHABLE">Terdapat Rute Terblokir</option>
+            <option value="DFS_CLOSER">DFS Lebih Dekat dari BFS</option>
           </select>
         </div>
       </div>
@@ -376,7 +362,6 @@
                 <th>Area &amp; Titik</th>
                 <th>Hasil BFS</th>
                 <th>Hasil DFS</th>
-                <th>Blokir</th>
                 <th>Aksi</th>
               </tr>
             </thead>
