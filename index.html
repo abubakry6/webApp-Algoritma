@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogiGraph — Optimasi Rute Pengantaran Barang BFS & DFS</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Navbar Responsif + Overflow Menu -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="3"></circle>
+            <circle cx="18" cy="18" r="3"></circle>
+            <circle cx="18" cy="6" r="3"></circle>
+            <path d="M8.5 7.5L15.5 16.5"></path>
+            <path d="M9 6h6"></path>
+            <path d="M18 9v6"></path>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-title">LogiGraph</span>
+          <span class="brand-sub">BFS &amp; DFS Route Optimizer</span>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Navigasi Utama">
+        <button type="button" class="nav-btn active" data-tab="mapTab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+            <line x1="9" y1="3" x2="9" y2="18"></line>
+            <line x1="15" y1="6" x2="15" y2="21"></line>
+          </svg>
+          <span>Peta &amp; Rute</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="analysisTab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="14"></line>
+          </svg>
+          <span>Analisis</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="historyTab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Riwayat</span>
+        </button>
+      </nav>
+
+      <div class="nav-overflow-wrap">
+        <button
+          type="button"
+          id="mobileMenuBtn"
+          class="mobile-menu-btn"
+          aria-expanded="false"
+          aria-controls="mobileDrawer"
+          aria-label="Menu Navigasi"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span>Menu</span>
+        </button>
+        <div id="mobileDrawer" class="mobile-drawer hidden" role="menu">
+          <button type="button" class="drawer-item active" data-tab="mapTab" role="menuitem">Peta &amp; Simulasi Rute</button>
+          <button type="button" class="drawer-item" data-tab="analysisTab" role="menuitem">Analisis Perbandingan</button>
+          <button type="button" class="drawer-item" data-tab="historyTab" role="menuitem">Riwayat Pengiriman</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notifikasi -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Konten Utama -->
+  <main class="main-container">
+    <!-- TAB 1: PETA & SIMULASI RUTE -->
+    <section id="mapTab" class="tab-panel active">
+      <div class="workspace-grid">
+        <!-- Kolom Kiri: Peta + Toolbar -->
+        <div class="map-column">
+          <div class="card map-toolbar-card">
+            <div class="search-row">
+              <div class="search-input-wrap">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="text"
+                  id="locationSearchInput"
+                  placeholder="Cari kota, kecamatan, atau jalan di Indonesia..."
+                  autocomplete="off"
+                />
+                <button type="button" id="searchLocationBtn" class="btn btn-primary btn-sm">Cari</button>
+              </div>
+              <div id="searchResultsBox" class="search-results hidden"></div>
+            </div>
+
+            <div class="mode-row">
+              <div class="mode-group" role="group" aria-label="Mode Klik Peta">
+                <button type="button" class="mode-btn active" data-mode="warehouse">
+                  <span class="dot dot-warehouse"></span>
+                  <span>Set Gudang</span>
+                </button>
+                <button type="button" class="mode-btn" data-mode="stop">
+                  <span class="dot dot-stop"></span>
+                  <span>Tambah Tujuan</span>
+                </button>
+                <button type="button" class="mode-btn" data-mode="block">
+                  <span class="dot dot-block"></span>
+                  <span>Blokir Jalan Macet</span>
+                </button>
+              </div>
+
+              <div class="quick-area-group">
+                <button type="button" class="btn btn-ghost btn-xs" data-preset="bandung">Area Bandung</button>
+                <button type="button" class="btn btn-ghost btn-xs" data-preset="jakarta">Area Jakarta</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card map-card">
+            <div id="mapCanvas" class="map-canvas"></div>
+
+            <div id="mapLoadingOverlay" class="map-loading hidden">
+              <div class="spinner"></div>
+              <span id="mapLoadingText">Mengambil jaringan jalan asli OpenStreetMap...</span>
+            </div>
+
+            <div class="map-legend">
+              <span class="legend-item"><i class="swatch swatch-bfs"></i> Rute BFS</span>
+              <span class="legend-item"><i class="swatch swatch-dfs"></i> Rute DFS</span>
+              <span class="legend-item"><i class="swatch swatch-block"></i> Jalan Macet</span>
+              <span class="legend-item"><i class="swatch swatch-visit"></i> Penelusuran Animasi</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Panel Kontrol & Metrik -->
+        <aside class="sidebar-column">
+          <!-- Panel Daftar Titik -->
+          <div class="card panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Daftar Titik Pengantaran</h2>
+                <p class="panel-subtitle" id="modeHintText">Klik peta untuk menentukan titik Gudang (awal).</p>
+              </div>
+              <button type="button" id="resetAllBtn" class="btn btn-ghost btn-xs">Reset</button>
+            </div>
+
+            <ul id="stopsList" class="stops-list"></ul>
+
+            <div class="layer-toggles">
+              <label class="toggle-chip">
+                <input type="checkbox" id="toggleBfsLayer" checked />
+                <span>Tampil Rute BFS</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="toggleDfsLayer" checked />
+                <span>Tampil Rute DFS</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="toggleGraphLayer" />
+                <span>Graf Persimpangan</span>
+              </label>
+            </div>
+
+            <div class="action-stack">
+              <button type="button" id="runRoutingBtn" class="btn btn-primary btn-block">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span>Muat Graf Jalan &amp; Hitung BFS/DFS</span>
+              </button>
+              <button type="button" id="recomputeBlockedBtn" class="btn btn-secondary btn-block hidden">
+                <span>Hitung Ulang Rute (Jalan Macet Diperbarui)</span>
+              </button>
+            </div>
+
+            <div id="blockedStatusBar" class="blocked-bar hidden">
+              <span id="blockedCountText">0 ruas jalan diblokir</span>
+              <button type="button" id="clearBlocksBtn" class="btn-link">Buka Semua</button>
+            </div>
+          </div>
+
+          <!-- Panel Animasi Langkah -->
+          <div class="card panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Animasi Penelusuran Graf</h2>
+                <p class="panel-subtitle" id="animStatusText">Hitung rute dahulu untuk memutar animasi.</p>
+              </div>
+              <select id="animAlgoSelect" class="select-sm" aria-label="Pilih algoritma animasi">
+                <option value="BOTH">BFS &amp; DFS</option>
+                <option value="BFS">BFS Saja</option>
+                <option value="DFS">DFS Saja</option>
+              </select>
+            </div>
+
+            <div class="anim-controls">
+              <button type="button" id="animPlayBtn" class="btn btn-secondary btn-sm" disabled>Play</button>
+              <button type="button" id="animPauseBtn" class="btn btn-ghost btn-sm" disabled>Pause</button>
+              <button type="button" id="animStepBtn" class="btn btn-ghost btn-sm" disabled>+1 Step</button>
+              <button type="button" id="animResetBtn" class="btn btn-ghost btn-sm" disabled>Ulang</button>
+              <select id="animSpeedSelect" class="select-sm" aria-label="Kecepatan animasi">
+                <option value="60">1x</option>
+                <option value="22">3x</option>
+                <option value="6">6x</option>
+              </select>
+            </div>
+            <div class="anim-progress-track">
+              <div id="animProgressFill" class="anim-progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Grid Kartu Metrik Ringkas (2 Kolom, Anti-Tumpuk) -->
+          <div class="metrics-grid-2col">
+            <div class="metric-card metric-bfs">
+              <span class="metric-label">Jarak Rute BFS</span>
+              <strong class="metric-value" id="cardBfsDist">-</strong>
+              <span class="metric-meta" id="cardBfsMeta">Menunggu hitung</span>
+            </div>
+            <div class="metric-card metric-dfs">
+              <span class="metric-label">Jarak Rute DFS</span>
+              <strong class="metric-value" id="cardDfsDist">-</strong>
+              <span class="metric-meta" id="cardDfsMeta">Menunggu hitung</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Simpul / Eksplorasi BFS</span>
+              <strong class="metric-value" id="cardBfsNodes">-</strong>
+              <span class="metric-meta" id="cardBfsTime">Waktu: -</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Simpul / Eksplorasi DFS</span>
+              <strong class="metric-value" id="cardDfsNodes">-</strong>
+              <span class="metric-meta" id="cardDfsTime">Waktu: -</span>
+            </div>
+          </div>
+
+          <div class="card panel-card compact-actions">
+            <button type="button" id="saveHistoryBtn" class="btn btn-secondary btn-block" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+              </svg>
+              <span>Simpan Hasil ke Riwayat</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: ANALISIS PERBANDINGAN -->
+    <section id="analysisTab" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Analisis Perbandingan BFS vs DFS</h1>
+          <p class="section-subtitle">Evaluasi performa rute berdasarkan jaringan jalan asli OpenStreetMap.</p>
+        </div>
+        <div class="section-actions">
+          <button type="button" id="refreshAnalysisBtn" class="btn btn-ghost btn-sm">Refresh Data</button>
+          <button type="button" id="exportCurrentCsvBtn" class="btn btn-secondary btn-sm">Export CSV</button>
+          <button type="button" id="printCurrentPdfBtn" class="btn btn-primary btn-sm">Cetak / PDF</button>
+        </div>
+      </div>
+
+      <div id="analysisEmptyState" class="card empty-state">
+        <p>Belum ada rute yang dihitung pada sesi ini. Silakan pilih titik Gudang dan Tujuan pada tab <strong>Peta &amp; Rute</strong> terlebih dahulu.</p>
+      </div>
+
+      <div id="analysisContent" class="hidden">
+        <!-- Grid Kartu Ringkasan 4 Kolom (2 di HP) -->
+        <div class="metrics-grid-4col" id="analysisSummaryCards"></div>
+
+        <div class="card insight-card">
+          <h2 class="panel-title">Kesimpulan Teknis Rute Ini</h2>
+          <p id="analysisInsightText" class="insight-text"></p>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-head-row">
+            <h2 class="panel-title">Tabel Komparasi Metrik Algoritma</h2>
+            <span class="badge badge-slate" id="analysisGraphStatsBadge">-</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Parameter Evaluasi</th>
+                  <th>Breadth-First Search (BFS)</th>
+                  <th>Depth-First Search (DFS)</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="analysisCompareBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <h2 class="panel-title">Rincian Segmen Multi-Tujuan</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Segmen Pengantaran</th>
+                  <th>Jarak BFS</th>
+                  <th>Simpul BFS</th>
+                  <th>Jarak DFS</th>
+                  <th>Simpul DFS</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="analysisSegmentsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RIWAYAT PENGIRIMAN -->
+    <section id="historyTab" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Riwayat Pengiriman &amp; Log Rute</h1>
+          <p class="section-subtitle">Kode rute sekuensial otomatis (LOG-YYYYMMDD-XXX) dengan pencarian &amp; paginasi.</p>
+        </div>
+        <div class="section-actions">
+          <button type="button" id="refreshHistoryBtn" class="btn btn-ghost btn-sm">Refresh Data</button>
+          <button type="button" id="exportAllCsvBtn" class="btn btn-secondary btn-sm">Export CSV</button>
+          <button type="button" id="clearHistoryBtn" class="btn btn-danger-outline btn-sm">Hapus Semua</button>
+        </div>
+      </div>
+
+      <div class="card filter-card">
+        <div class="filter-row">
+          <div class="search-input-wrap flex-1">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="historySearchInput" placeholder="Cari kode rute (LOG-...), area, atau catatan..." />
+          </div>
+          <select id="historyFilterSelect" class="select-md" aria-label="Filter riwayat">
+            <option value="ALL">Semua Riwayat</option>
+            <option value="BLOCKED">Dengan Simulasi Jalan Macet</option>
+            <option value="BFS_CLOSER">BFS Lebih Dekat / Setara DFS</option>
+            <option value="UNREACHABLE">Terdapat Rute Terblokir</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Kode &amp; Waktu</th>
+                <th>Area &amp; Titik</th>
+                <th>Hasil BFS</th>
+                <th>Hasil DFS</th>
+                <th>Blokir</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination-bar">
+          <span id="historyCountInfo" class="pagination-info">0 data</span>
+          <div class="pagination-controls">
+            <button type="button" id="prevPageBtn" class="btn btn-ghost btn-xs">Sebelumnya</button>
+            <span id="pageIndicator" class="page-indicator">Hal 1 / 1</span>
+            <button type="button" id="nextPageBtn" class="btn btn-ghost btn-xs">Berikutnya</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Konfirmasi Hapus (Pengganti confirm() bawaan browser) -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <h3 id="confirmTitle" class="modal-title">Konfirmasi Penghapusan</h3>
+      <p id="confirmMessage" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirmCancelBtn" class="btn btn-ghost btn-sm">Batal</button>
+        <button type="button" id="confirmProceedBtn" class="btn btn-danger btn-sm">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="js/storage.js"></script>
+  <script src="js/graph.js"></script>
+  <script src="js/mapService.js"></script>
+  <script src="js/algorithms.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
