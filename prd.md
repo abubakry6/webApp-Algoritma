@@ -160,13 +160,17 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 - **Logika Bisnis & Formula Hitung Berlaku:**
   - Daftar rute pengantaran ditetapkan permanen (*read-only / Object.freeze*) di `js/fixedRoutes.js` (`RUTE-BDG-01`, `RUTE-JKT-01`, `RUTE-BDG-02`), masing-masing berisi **1 Gudang + 8 Titik Tujuan** (8 segmen multi-tujuan berurutan). Pengguna hanya memilih rute tetap yang tersedia dan tidak dapat mengklik peta, mencari lokasi lain, menambah, menggeser, mengurutkan ulang, atau menghapus titik.
   - Peta jalan bersifat **read-only** murni mengikuti jaringan jalan asli OpenStreetMap (pengguna tidak dapat memblokir, memodifikasi, atau mengubah ruas jalan).
-  - Jaringan jalan OSM disederhanakan ke simpul persimpangan (degree != 2) + titik rute tetap yang di-snap ke komponen terhubung terbesar, dengan jarak nyata Haversine (meter/km) dan geometri lengkungan jalan terjaga.
-  - Multi-Tujuan diselesaikan berurutan per segmen menggunakan `LogiAlgorithms.runMultiStop` untuk BFS (queue) dan DFS (stack iteratif), sembari merekam `visitedOrder` untuk animasi langkah.
+  - Jaringan jalan OSM disederhanakan ke simpul persimpangan (`nodes`, digambar sebagai *circleMarker* di Canvas) dan ruas penghubung (`edges`, digambar sebagai garis penghubung) pada komponen terhubung terbesar, dengan jarak nyata Haversine (meter/km).
+  - Multi-Tujuan diselesaikan berurutan per segmen menggunakan `LogiAlgorithms.runMultiStop`:
+    - **BFS (`runBfsSegment`):** Melacak `level` kunjungan per simpul (`Level 0`, `Level 1`, dst.) dan mewarnai node sesuai gradasi spektrum level selama animasi langkah.
+    - **DFS (`runDfsSegment`):** Melacak fase masuk cabang terdalam (`EXPLORE`, hijau emerald) serta fase mundur dari jalan buntu (`BACKTRACK`, amber putus-putus) beserta `backtrackCount`.
+    - Metrik menampilkan **Jumlah Node Dikunjungi**, **Jumlah Edge (Rute & Eksplorasi)**, **Total Jarak (km)**, **Max Level / Backtrack**, dan **Waktu (ms)**.
 - **Log Pembaruan Resmi:**
   - `2026-12-15`: Penyusunan Blueprint awal `prd.md` dan implementasi lengkap modul Web App **LogiGraph**.
   - `2026-12-15`: Revisi peta menjadi **murni read-only** sesuai jaringan jalan asli OpenStreetMap (fitur blokir/ubah jalan dihapus lintas-modul).
   - `2026-12-15`: Revisi penguncian rute menjadi **Daftar Rute Tetap (`js/fixedRoutes.js`)** sehingga titik Gudang & Tujuan tidak dapat diedit/diubah oleh pengguna.
   - `2026-12-15`: Penambahan kapasitas setiap rute tetap menjadi **8 titik tujuan pengantaran** (1 Gudang + Tujuan 1 s.d. Tujuan 8).
+  - `2026-12-16`: Peningkatan visualisasi graf (Canvas node persimpangan & edge jalan), pewarnaan node sesuai urutan penelusuran, pelacakan level-by-level BFS, serta visualisasi cabang terdalam dan *backtracking* DFS pada animasi langkah.
 
 
 

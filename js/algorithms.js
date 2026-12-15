@@ -1,7 +1,8 @@
 /**
  * Modul Algoritma Pencarian Graf: BFS & DFS (LogiGraph)
- * Mendukung pencarian 1 tujuan maupun Multi-Tujuan berurutan pada jaringan jalan asli
- * dan perekaman langkah untuk animasi.
+ * Mendukung pencarian Multi-Tujuan pada jaringan jalan asli,
+ * pelacakan level kunjungan BFS, pelacakan eksplorasi cabang & backtracking DFS,
+ * serta perekaman urutan langkah untuk animasi visual.
  */
 
 const LogiAlgorithms = (() => {
@@ -55,7 +56,8 @@ const LogiAlgorithms = (() => {
   }
 
   /**
-   * Menjalankan Breadth-First Search (BFS) untuk satu segmen (startId -> goalId).
+   * Menjalankan Breadth-First Search (BFS) untuk satu segmen (startId -> goalId)
+   * sambil mencatat level/kedalaman setiap simpul yang dikunjungi.
    */
   function runBfsSegment(graph, startId, goalId) {
     const t0 = performance.now();
@@ -70,6 +72,9 @@ const LogiAlgorithms = (() => {
         totalDistM: 0,
         edgeCount: 0,
         visitedCount: 1,
+        exploredEdgeCount: 0,
+        maxLevel: 0,
+        backtrackCount: 0,
         visitedOrder: [],
         durationMs: performance.now() - t0
       };
@@ -78,19 +83,29 @@ const LogiAlgorithms = (() => {
     const queue = [startId];
     let head = 0;
     const visited = new Set([startId]);
+    const levelMap = new Map([[startId, 0]]);
     const parentMap = new Map();
     const visitedOrder = [];
+    let visitSeq = 1;
+    let maxLevel = 0;
     let found = false;
 
     while (head < queue.length) {
       const curr = queue[head++];
+      const currLevel = levelMap.get(curr) || 0;
       const neighbors = graph.adj.get(curr) || [];
 
       for (let i = 0; i < neighbors.length; i++) {
         const edge = neighbors[i];
         if (visited.has(edge.to)) continue;
 
+        const nextLevel = currLevel + 1;
+        if (nextLevel > maxLevel) maxLevel = nextLevel;
+
         visited.add(edge.to);
+        levelMap.set(edge.to, nextLevel);
+        visitSeq++;
+
         parentMap.set(edge.to, {
           parentId: curr,
           edgeId: edge.edgeId,
@@ -99,6 +114,10 @@ const LogiAlgorithms = (() => {
         });
 
         visitedOrder.push({
+          algo: 'BFS',
+          phase: 'LEVEL',
+          level: nextLevel,
+          order: visitSeq,
           fromId: curr,
           toId: edge.to,
           edgeId: edge.edgeId,
@@ -125,6 +144,9 @@ const LogiAlgorithms = (() => {
         totalDistM: 0,
         edgeCount: 0,
         visitedCount: visited.size,
+        exploredEdgeCount: visitedOrder.length,
+        maxLevel,
+        backtrackCount: 0,
         visitedOrder,
         durationMs
       };
@@ -139,13 +161,17 @@ const LogiAlgorithms = (() => {
       totalDistM: path.totalDistM,
       edgeCount: path.edgeCount,
       visitedCount: visited.size,
+      exploredEdgeCount: visitedOrder.length,
+      maxLevel,
+      backtrackCount: 0,
       visitedOrder,
       durationMs
     };
   }
 
   /**
-   * Menjalankan Depth-First Search (DFS) iteratif untuk satu segmen (startId -> goalId).
+   * Menjalankan Depth-First Search (DFS) iteratif dengan pelacakan eksplorasi cabang
+   * terdalam (EXPLORE) serta proses mundur dari jalan buntu (BACKTRACK).
    */
   function runDfsSegment(graph, startId, goalId) {
     const t0 = performance.now();
@@ -160,27 +186,58 @@ const LogiAlgorithms = (() => {
         totalDistM: 0,
         edgeCount: 0,
         visitedCount: 1,
+        exploredEdgeCount: 0,
+        maxLevel: 0,
+        backtrackCount: 0,
         visitedOrder: [],
         durationMs: performance.now() - t0
       };
     }
 
-    const stack = [{ nodeId: startId, parentInfo: null }];
+    const stack = [{ nodeId: startId, parentInfo: null, depth: 0, phase: 'ENTER' }];
     const visited = new Set();
     const parentMap = new Map();
     const visitedOrder = [];
+    let visitSeq = 0;
+    let maxDepth = 0;
+    let backtrackCount = 0;
+    let exploredEdgeCount = 0;
     let found = false;
 
     while (stack.length > 0) {
       const item = stack.pop();
       const curr = item.nodeId;
 
+      if (item.phase === 'EXIT') {
+        if (item.parentInfo && !found) {
+          backtrackCount++;
+          visitedOrder.push({
+            algo: 'DFS',
+            phase: 'BACKTRACK',
+            level: item.depth,
+            order: visitSeq,
+            fromId: curr,
+            toId: item.parentInfo.parentId,
+            edgeId: item.parentInfo.edgeId,
+            coords: item.parentInfo.coords.slice().reverse()
+          });
+        }
+        continue;
+      }
+
       if (visited.has(curr)) continue;
       visited.add(curr);
+      visitSeq++;
+      if (item.depth > maxDepth) maxDepth = item.depth;
 
       if (item.parentInfo) {
+        exploredEdgeCount++;
         parentMap.set(curr, item.parentInfo);
         visitedOrder.push({
+          algo: 'DFS',
+          phase: 'EXPLORE',
+          level: item.depth,
+          order: visitSeq,
           fromId: item.parentInfo.parentId,
           toId: curr,
           edgeId: item.parentInfo.edgeId,
@@ -192,6 +249,14 @@ const LogiAlgorithms = (() => {
         found = true;
         break;
       }
+
+      // Jadwalkan fase EXIT (backtrack) sebelum cabang anak dieksplorasi
+      stack.push({
+        nodeId: curr,
+        parentInfo: item.parentInfo,
+        depth: item.depth,
+        phase: 'EXIT'
+      });
 
       const neighbors = graph.adj.get(curr) || [];
       for (let i = neighbors.length - 1; i >= 0; i--) {
@@ -205,7 +270,9 @@ const LogiAlgorithms = (() => {
             edgeId: edge.edgeId,
             distM: edge.distM,
             coords: edge.coords
-          }
+          },
+          depth: item.depth + 1,
+          phase: 'ENTER'
         });
       }
     }
@@ -220,6 +287,9 @@ const LogiAlgorithms = (() => {
         totalDistM: 0,
         edgeCount: 0,
         visitedCount: visited.size,
+        exploredEdgeCount,
+        maxLevel: maxDepth,
+        backtrackCount,
         visitedOrder,
         durationMs
       };
@@ -234,6 +304,9 @@ const LogiAlgorithms = (() => {
       totalDistM: path.totalDistM,
       edgeCount: path.edgeCount,
       visitedCount: visited.size,
+      exploredEdgeCount,
+      maxLevel: maxDepth,
+      backtrackCount,
       visitedOrder,
       durationMs
     };
@@ -250,6 +323,9 @@ const LogiAlgorithms = (() => {
     let totalDistM = 0;
     let totalEdgeCount = 0;
     let totalVisitedCount = 0;
+    let totalExploredEdges = 0;
+    let totalBacktracks = 0;
+    let maxLevel = 0;
     let totalDurationMs = 0;
     let allReached = true;
     const unreachableSegments = [];
@@ -262,14 +338,30 @@ const LogiAlgorithms = (() => {
       segments.push({
         fromLabel: fromStop.label,
         toLabel: toStop.label,
+        startNodeId: fromStop.nodeId,
+        goalNodeId: toStop.nodeId,
         result: segResult
       });
 
       totalVisitedCount += segResult.visitedCount;
+      totalExploredEdges += segResult.exploredEdgeCount;
+      totalBacktracks += segResult.backtrackCount;
+      if (segResult.maxLevel > maxLevel) maxLevel = segResult.maxLevel;
       totalDurationMs += segResult.durationMs;
 
       for (let v = 0; v < segResult.visitedOrder.length; v++) {
-        allVisitedOrder.push(segResult.visitedOrder[v]);
+        const step = segResult.visitedOrder[v];
+        allVisitedOrder.push(
+          Object.assign(
+            {
+              segmentIndex: i,
+              fromLabel: fromStop.label,
+              toLabel: toStop.label,
+              startNodeId: fromStop.nodeId
+            },
+            step
+          )
+        );
       }
 
       if (!segResult.found) {
@@ -296,6 +388,9 @@ const LogiAlgorithms = (() => {
       totalDistKm: Number((totalDistM / 1000).toFixed(2)),
       totalEdgeCount,
       totalVisitedCount,
+      totalExploredEdges,
+      maxLevel,
+      totalBacktracks,
       totalDurationMs: Number(totalDurationMs.toFixed(2))
     };
   }

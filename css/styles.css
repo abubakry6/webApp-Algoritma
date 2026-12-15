@@ -429,6 +429,39 @@ select:focus-visible {
   background: var(--amber-color);
 }
 
+.swatch-node {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+  border: 1.5px solid #475569;
+}
+
+.swatch-node-idle {
+  background: #cbd5e1;
+  border-color: #64748b;
+}
+
+.swatch-node-active {
+  background: #facc15;
+  border-color: #854d0e;
+}
+
+.swatch-node-bfs {
+  background: #3b82f6;
+  border-color: #1e40af;
+}
+
+.swatch-node-dfs {
+  background: #10b981;
+  border-color: #065f46;
+}
+
+.swatch-node-backtrack {
+  background: #f59e0b;
+  border-color: #b45309;
+}
+
 /* Sidebar */
 .sidebar-column {
   display: flex;
@@ -596,6 +629,43 @@ select:focus-visible {
   width: 0%;
   background: linear-gradient(90deg, var(--bfs-color), var(--dfs-color));
   transition: width 0.12s linear;
+}
+
+.anim-live-box {
+  margin-top: 0.65rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.anim-live-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.anim-counter-text {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--slate-700);
+}
+
+.anim-detail-text {
+  margin: 0;
+  font-size: 0.77rem;
+  color: var(--navy-900);
+  line-height: 1.4;
+}
+
+.badge-amber {
+  background: #fef3c7;
+  color: #b45309;
 }
 
 /* Grid Kartu Metrik (Anti-Tumpuk Vertikal) */

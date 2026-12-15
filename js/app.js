@@ -31,18 +31,26 @@
       timerId: null,
       playing: false,
       steps: [],
-      cursor: 0
+      cursor: 0,
+      lastAlgo: null,
+      lastActiveNodeId: null,
+      visitedNodes: new Set(),
+      exploredEdges: new Set(),
+      backtrackCount: 0
     },
     confirmCallback: null
   };
 
   let map = null;
+  let canvasRenderer = null;
   let markersLayer = null;
   let graphLayer = null;
   let bfsLayer = null;
   let dfsLayer = null;
   let animLayer = null;
   const edgePolylines = new Map();
+  const nodeMarkers = new Map();
+  const nodeStates = new Map();
 
   // Referensi elemen DOM
   const el = {};
@@ -75,6 +83,10 @@
     el.animResetBtn = document.getElementById('animResetBtn');
     el.animSpeedSelect = document.getElementById('animSpeedSelect');
     el.animProgressFill = document.getElementById('animProgressFill');
+    el.animLiveBox = document.getElementById('animLiveBox');
+    el.animPhaseBadge = document.getElementById('animPhaseBadge');
+    el.animCounterText = document.getElementById('animCounterText');
+    el.animDetailText = document.getElementById('animDetailText');
 
     el.cardBfsDist = document.getElementById('cardBfsDist');
     el.cardBfsMeta = document.getElementById('cardBfsMeta');
@@ -158,7 +170,8 @@
       return;
     }
 
-    map = L.map('mapCanvas').setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+    map = L.map('mapCanvas', { preferCanvas: true }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+    canvasRenderer = L.canvas({ padding: 0.5 });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors'
@@ -251,6 +264,8 @@
   function invalidateGraphOnly() {
     state.graph = null;
     edgePolylines.clear();
+    nodeMarkers.clear();
+    nodeStates.clear();
     if (graphLayer) graphLayer.clearLayers();
     if (bfsLayer) bfsLayer.clearLayers();
     if (dfsLayer) dfsLayer.clearLayers();
@@ -317,36 +332,68 @@
     el.cardDfsDist.textContent = '-';
     el.cardDfsMeta.textContent = 'Menunggu hitung';
     el.cardBfsNodes.textContent = '-';
-    el.cardBfsTime.textContent = 'Waktu: -';
+    el.cardBfsTime.textContent = 'Level & Waktu: -';
     el.cardDfsNodes.textContent = '-';
-    el.cardDfsTime.textContent = 'Waktu: -';
+    el.cardDfsTime.textContent = 'Backtrack & Waktu: -';
+  }
+
+  function getDefaultNodeStyle() {
+    return {
+      radius: 4,
+      color: '#475569',
+      weight: 1,
+      fillColor: '#cbd5e1',
+      fillOpacity: 0.9
+    };
   }
 
   /**
-   * Menggambar jaringan graf jalan asli OpenStreetMap (read-only).
+   * Menggambar jaringan graf jalan asli OpenStreetMap (node persimpangan & edge jalan).
    */
   function renderGraphEdgesLayer() {
     graphLayer.clearLayers();
     edgePolylines.clear();
+    nodeMarkers.clear();
+    nodeStates.clear();
     if (!state.graph) return;
-
-    const showGraph = el.toggleGraphLayer.checked;
-    if (!showGraph) return;
 
     state.graph.edges.forEach((edge, edgeId) => {
       const poly = L.polyline(edge.coords, {
-        color: '#64748b',
+        renderer: canvasRenderer,
+        color: '#94a3b8',
         weight: 2,
-        opacity: 0.48
+        opacity: 0.55
       });
 
-      poly.bindTooltip(edge.name + ' (' + Math.round(edge.distM) + ' m)', {
+      poly.bindTooltip('Edge ' + edge.name + ' (' + Math.round(edge.distM) + ' m)', {
         sticky: true
       });
 
       poly.addTo(graphLayer);
       edgePolylines.set(edgeId, poly);
     });
+
+    const idleStyle = getDefaultNodeStyle();
+    state.graph.nodes.forEach((node, nodeId) => {
+      const degree = (state.graph.adj.get(nodeId) || []).length;
+      const cm = L.circleMarker([node.lat, node.lng], Object.assign({ renderer: canvasRenderer }, idleStyle));
+      const baseTip = 'Node Persimpangan #' + nodeId + ' (' + degree + ' jalan terhubung)';
+      cm.bindTooltip(baseTip);
+      cm.addTo(graphLayer);
+      nodeMarkers.set(nodeId, cm);
+      nodeStates.set(nodeId, Object.assign({ baseTip }, idleStyle));
+    });
+
+    toggleGraphLayerVisibility();
+  }
+
+  function toggleGraphLayerVisibility() {
+    if (!map || !graphLayer) return;
+    if (el.toggleGraphLayer.checked) {
+      if (!map.hasLayer(graphLayer)) map.addLayer(graphLayer);
+    } else {
+      if (map.hasLayer(graphLayer)) map.removeLayer(graphLayer);
+    }
   }
 
   /**
@@ -449,22 +496,84 @@
 
     el.cardBfsDist.textContent = bfs.allReached ? bfs.totalDistKm + ' km' : 'Tidak Terjangkau';
     el.cardBfsMeta.textContent = bfs.allReached
-      ? bfs.totalEdgeCount + ' ruas dilalui'
+      ? bfs.totalEdgeCount + ' edge rute'
       : 'Gagal: ' + bfs.unreachableSegments.join(', ');
 
     el.cardDfsDist.textContent = dfs.allReached ? dfs.totalDistKm + ' km' : 'Tidak Terjangkau';
     el.cardDfsMeta.textContent = dfs.allReached
-      ? dfs.totalEdgeCount + ' ruas dilalui'
+      ? dfs.totalEdgeCount + ' edge rute'
       : 'Gagal: ' + dfs.unreachableSegments.join(', ');
 
-    el.cardBfsNodes.textContent = bfs.totalEdgeCount + ' / ' + bfs.totalVisitedCount;
-    el.cardBfsTime.textContent = 'Waktu: ' + bfs.totalDurationMs + ' ms';
+    el.cardBfsNodes.textContent = bfs.totalVisitedCount + ' node / ' + bfs.totalExploredEdges + ' edge';
+    el.cardBfsTime.textContent = 'Max Level ' + bfs.maxLevel + ' | ' + bfs.totalDurationMs + ' ms';
 
-    el.cardDfsNodes.textContent = dfs.totalEdgeCount + ' / ' + dfs.totalVisitedCount;
-    el.cardDfsTime.textContent = 'Waktu: ' + dfs.totalDurationMs + ' ms';
+    el.cardDfsNodes.textContent = dfs.totalVisitedCount + ' node / ' + dfs.totalExploredEdges + ' edge';
+    el.cardDfsTime.textContent = dfs.totalBacktracks + ' backtrack | ' + dfs.totalDurationMs + ' ms';
   }
 
   /* ================= ANIMASI PENELUSURAN GRAF ================= */
+  function getBfsLevelColor(level) {
+    if (level <= 0) return '#0284c7';
+    if (level <= 2) return '#38bdf8';
+    if (level <= 5) return '#3b82f6';
+    if (level <= 10) return '#2563eb';
+    if (level <= 16) return '#4f46e5';
+    return '#7c3aed';
+  }
+
+  function resetAllNodeColors() {
+    const idleStyle = getDefaultNodeStyle();
+    nodeMarkers.forEach((cm, nodeId) => {
+      cm.setStyle(idleStyle);
+      const prevState = nodeStates.get(nodeId);
+      const baseTip = prevState ? prevState.baseTip : 'Node #' + nodeId;
+      nodeStates.set(nodeId, Object.assign({ baseTip }, idleStyle));
+      cm.setTooltipContent(baseTip);
+    });
+    state.anim.lastActiveNodeId = null;
+  }
+
+  function settleNodeVisual(nodeId, style, tooltipSuffix) {
+    const cm = nodeMarkers.get(nodeId);
+    const st = nodeStates.get(nodeId);
+    if (!cm || !st) return;
+    const nextState = Object.assign({}, st, style);
+    nodeStates.set(nodeId, nextState);
+    cm.setStyle(style);
+    if (tooltipSuffix) {
+      cm.setTooltipContent(st.baseTip + ' — ' + tooltipSuffix);
+    }
+  }
+
+  function highlightActiveNode(nodeId) {
+    if (state.anim.lastActiveNodeId && state.anim.lastActiveNodeId !== nodeId) {
+      const prevMarker = nodeMarkers.get(state.anim.lastActiveNodeId);
+      const prevState = nodeStates.get(state.anim.lastActiveNodeId);
+      if (prevMarker && prevState) {
+        prevMarker.setStyle({
+          radius: prevState.radius,
+          color: prevState.color,
+          weight: prevState.weight,
+          fillColor: prevState.fillColor,
+          fillOpacity: prevState.fillOpacity
+        });
+      }
+    }
+
+    const activeMarker = nodeMarkers.get(nodeId);
+    if (activeMarker) {
+      activeMarker.setStyle({
+        radius: 7,
+        color: '#854d0e',
+        weight: 2,
+        fillColor: '#facc15',
+        fillOpacity: 1
+      });
+      activeMarker.bringToFront();
+      state.anim.lastActiveNodeId = nodeId;
+    }
+  }
+
   function setupAnimationData() {
     stopAnimation(true);
     const mode = el.animAlgoSelect.value;
@@ -472,12 +581,12 @@
 
     if ((mode === 'BOTH' || mode === 'BFS') && state.bfsResult) {
       state.bfsResult.allVisitedOrder.forEach((s) => {
-        steps.push({ algo: 'BFS', coords: s.coords });
+        steps.push(s);
       });
     }
     if ((mode === 'BOTH' || mode === 'DFS') && state.dfsResult) {
       state.dfsResult.allVisitedOrder.forEach((s) => {
-        steps.push({ algo: 'DFS', coords: s.coords });
+        steps.push(s);
       });
     }
 
@@ -490,6 +599,7 @@
     el.animStepBtn.disabled = !hasSteps;
     el.animResetBtn.disabled = !hasSteps;
     el.animProgressFill.style.width = '0%';
+    el.animLiveBox.classList.add('hidden');
     el.animStatusText.textContent = hasSteps
       ? 'Siap memutar ' + steps.length + ' langkah penelusuran node.'
       : 'Tidak ada langkah penelusuran untuk dianimasikan.';
@@ -498,41 +608,196 @@
   function renderOneAnimationStep() {
     if (state.anim.cursor >= state.anim.steps.length) {
       pauseAnimation();
+      if (state.anim.lastActiveNodeId) {
+        const lastMarker = nodeMarkers.get(state.anim.lastActiveNodeId);
+        const lastState = nodeStates.get(state.anim.lastActiveNodeId);
+        if (lastMarker && lastState) lastMarker.setStyle(lastState);
+        state.anim.lastActiveNodeId = null;
+      }
       el.animStatusText.textContent =
         'Animasi selesai (' + state.anim.steps.length + ' / ' + state.anim.steps.length + ').';
       return false;
     }
 
     const step = state.anim.steps[state.anim.cursor];
-    const color = step.algo === 'BFS' ? '#3b82f6' : '#f59e0b';
-    L.polyline(step.coords, {
-      color,
-      weight: 4,
-      opacity: 0.85
-    }).addTo(animLayer);
+
+    // Reset warna node & layer animasi saat berpindah dari BFS ke DFS pada mode BOTH
+    if (state.anim.lastAlgo && state.anim.lastAlgo !== step.algo) {
+      animLayer.clearLayers();
+      resetAllNodeColors();
+      state.anim.visitedNodes.clear();
+      state.anim.exploredEdges.clear();
+      state.anim.backtrackCount = 0;
+    }
+    state.anim.lastAlgo = step.algo;
+
+    // Pastikan layer graf terlihat saat animasi memvisualisasikan node
+    if (!el.toggleGraphLayer.checked) {
+      el.toggleGraphLayer.checked = true;
+      toggleGraphLayerVisibility();
+    }
+
+    if (step.startNodeId && !state.anim.visitedNodes.has(step.startNodeId)) {
+      state.anim.visitedNodes.add(step.startNodeId);
+      const startColor = step.algo === 'BFS' ? getBfsLevelColor(0) : '#10b981';
+      settleNodeVisual(
+        step.startNodeId,
+        {
+          radius: 6,
+          color: '#0f172a',
+          weight: 1.5,
+          fillColor: startColor,
+          fillOpacity: 1
+        },
+        step.algo + ' Titik Awal Segmen (' + step.fromLabel + ')'
+      );
+    }
+
+    el.animLiveBox.classList.remove('hidden');
+
+    if (step.algo === 'BFS') {
+      const waveColor = getBfsLevelColor(step.level);
+      L.polyline(step.coords, {
+        renderer: canvasRenderer,
+        color: waveColor,
+        weight: 4,
+        opacity: 0.85
+      }).addTo(animLayer);
+
+      state.anim.visitedNodes.add(step.toId);
+      state.anim.exploredEdges.add(step.edgeId);
+
+      settleNodeVisual(
+        step.toId,
+        {
+          radius: 5.5,
+          color: '#1e3a8a',
+          weight: 1.2,
+          fillColor: waveColor,
+          fillOpacity: 0.95
+        },
+        'BFS Level ' + step.level + ' (Urutan #' + step.order + ')'
+      );
+      highlightActiveNode(step.toId);
+
+      el.animPhaseBadge.className = 'badge badge-bfs';
+      el.animPhaseBadge.textContent = 'BFS • Level ' + step.level;
+      el.animDetailText.textContent =
+        step.fromLabel +
+        ' -> ' +
+        step.toLabel +
+        ': mengunjungi Node #' +
+        step.toId +
+        ' pada Level ' +
+        step.level +
+        ' (urutan #' +
+        step.order +
+        ').';
+    } else if (step.phase === 'BACKTRACK') {
+      state.anim.backtrackCount++;
+      L.polyline(step.coords, {
+        renderer: canvasRenderer,
+        color: '#f59e0b',
+        weight: 3.5,
+        opacity: 0.9,
+        dashArray: '5, 5'
+      }).addTo(animLayer);
+
+      settleNodeVisual(
+        step.fromId,
+        {
+          radius: 5,
+          color: '#b45309',
+          weight: 1.2,
+          fillColor: '#f59e0b',
+          fillOpacity: 0.95
+        },
+        'DFS Backtrack (Kedalaman ' + step.level + ')'
+      );
+      highlightActiveNode(step.toId);
+
+      el.animPhaseBadge.className = 'badge badge-amber';
+      el.animPhaseBadge.textContent = 'DFS • Backtracking';
+      el.animDetailText.textContent =
+        step.fromLabel +
+        ' -> ' +
+        step.toLabel +
+        ': cabang buntu di kedalaman ' +
+        step.level +
+        ', mundur dari Node #' +
+        step.fromId +
+        ' ke Node #' +
+        step.toId +
+        '.';
+    } else {
+      L.polyline(step.coords, {
+        renderer: canvasRenderer,
+        color: '#10b981',
+        weight: 4,
+        opacity: 0.88
+      }).addTo(animLayer);
+
+      state.anim.visitedNodes.add(step.toId);
+      state.anim.exploredEdges.add(step.edgeId);
+
+      settleNodeVisual(
+        step.toId,
+        {
+          radius: 5.5,
+          color: '#065f46',
+          weight: 1.2,
+          fillColor: '#10b981',
+          fillOpacity: 0.95
+        },
+        'DFS Cabang Kedalaman ' + step.level + ' (Urutan #' + step.order + ')'
+      );
+      highlightActiveNode(step.toId);
+
+      el.animPhaseBadge.className = 'badge badge-dfs';
+      el.animPhaseBadge.textContent = 'DFS • Cabang Kedalaman ' + step.level;
+      el.animDetailText.textContent =
+        step.fromLabel +
+        ' -> ' +
+        step.toLabel +
+        ': menyelam ke Node #' +
+        step.toId +
+        ' pada kedalaman ' +
+        step.level +
+        ' (urutan #' +
+        step.order +
+        ').';
+    }
 
     state.anim.cursor++;
     const pct = Math.round((state.anim.cursor / state.anim.steps.length) * 100);
     el.animProgressFill.style.width = pct + '%';
+    el.animCounterText.textContent =
+      'Node: ' +
+      state.anim.visitedNodes.size +
+      ' | Edge: ' +
+      state.anim.exploredEdges.size +
+      (step.algo === 'DFS' ? ' | Backtrack: ' + state.anim.backtrackCount : '');
     el.animStatusText.textContent =
-      'Menelusuri ' + step.algo + ': langkah ' + state.anim.cursor + ' / ' + state.anim.steps.length;
+      'Langkah ' + state.anim.cursor + ' / ' + state.anim.steps.length + ' (' + pct + '%)';
     return true;
   }
 
   function playAnimation() {
     if (state.anim.steps.length === 0) return;
     if (state.anim.cursor >= state.anim.steps.length) {
-      animLayer.clearLayers();
-      state.anim.cursor = 0;
+      stopAnimation(true);
     }
 
     state.anim.playing = true;
     el.animPlayBtn.disabled = true;
     el.animPauseBtn.disabled = false;
 
-    const intervalMs = Number(el.animSpeedSelect.value || 60);
+    const intervalMs = Number(el.animSpeedSelect.value || 110);
+    const batchSize = intervalMs <= 5 ? 3 : 1;
     state.anim.timerId = setInterval(() => {
-      renderOneAnimationStep();
+      for (let i = 0; i < batchSize; i++) {
+        if (!renderOneAnimationStep()) break;
+      }
     }, intervalMs);
   }
 
@@ -549,8 +814,14 @@
   function stopAnimation(clearVisual) {
     pauseAnimation();
     state.anim.cursor = 0;
-    if (clearVisual && animLayer) {
-      animLayer.clearLayers();
+    state.anim.lastAlgo = null;
+    state.anim.visitedNodes.clear();
+    state.anim.exploredEdges.clear();
+    state.anim.backtrackCount = 0;
+    if (clearVisual) {
+      if (animLayer) animLayer.clearLayers();
+      resetAllNodeColors();
+      if (el.animLiveBox) el.animLiveBox.classList.add('hidden');
     }
     el.animProgressFill.style.width = '0%';
   }
@@ -644,7 +915,7 @@
       createSummaryCard(
         'Total Jarak BFS',
         bfs.allReached ? bfs.totalDistKm + ' km' : 'Tidak Terjangkau',
-        bfs.totalEdgeCount + ' ruas persimpangan',
+        bfs.totalEdgeCount + ' edge rute (Max Level ' + bfs.maxLevel + ')',
         'metric-bfs'
       )
     );
@@ -652,15 +923,15 @@
       createSummaryCard(
         'Total Jarak DFS',
         dfs.allReached ? dfs.totalDistKm + ' km' : 'Tidak Terjangkau',
-        dfs.totalEdgeCount + ' ruas persimpangan',
+        dfs.totalEdgeCount + ' edge rute (' + dfs.totalBacktracks + ' backtrack)',
         'metric-dfs'
       )
     );
     el.analysisSummaryCards.appendChild(
       createSummaryCard(
-        'Node Dieksplorasi',
-        bfs.totalVisitedCount + ' vs ' + dfs.totalVisitedCount,
-        'BFS vs DFS node dikunjungi',
+        'Node & Edge Dieksplorasi',
+        bfs.totalVisitedCount + ' vs ' + dfs.totalVisitedCount + ' node',
+        bfs.totalExploredEdges + ' vs ' + dfs.totalExploredEdges + ' edge ditelusuri',
         ''
       )
     );
@@ -708,10 +979,22 @@
         'BFS optimal untuk jumlah langkah (edges) minimum'
       ],
       [
-        'Total Simpul Dieksplorasi',
+        'Total Simpul (Node) Dikunjungi',
         String(bfs.totalVisitedCount),
         String(dfs.totalVisitedCount),
-        'Jumlah node yang diperiksa sebelum mencapai tujuan'
+        'Jumlah node persimpangan yang diperiksa sebelum mencapai tujuan'
+      ],
+      [
+        'Total Edge Dieksplorasi',
+        String(bfs.totalExploredEdges),
+        String(dfs.totalExploredEdges),
+        'Total ruas jalan yang ditelusuri selama pencarian'
+      ],
+      [
+        'Kedalaman / Perilaku Penelusuran',
+        'Max Level ' + bfs.maxLevel,
+        'Kedalaman ' + dfs.maxLevel + ' (' + dfs.totalBacktracks + 'x Backtrack)',
+        'BFS melebar per level; DFS masuk cabang terdalam lalu mundur jika buntu'
       ],
       [
         'Waktu Komputasi Algoritma',
@@ -947,7 +1230,7 @@
 
     el.toggleBfsLayer.addEventListener('change', drawRoutePolylines);
     el.toggleDfsLayer.addEventListener('change', drawRoutePolylines);
-    el.toggleGraphLayer.addEventListener('change', renderGraphEdgesLayer);
+    el.toggleGraphLayer.addEventListener('change', toggleGraphLayerVisibility);
 
     el.animAlgoSelect.addEventListener('change', setupAnimationData);
     el.animPlayBtn.addEventListener('click', playAnimation);

@@ -120,9 +120,13 @@
             </div>
 
             <div class="map-legend">
-              <span class="legend-item"><i class="swatch swatch-bfs"></i> Rute BFS</span>
-              <span class="legend-item"><i class="swatch swatch-dfs"></i> Rute DFS</span>
-              <span class="legend-item"><i class="swatch swatch-visit"></i> Penelusuran Animasi</span>
+              <span class="legend-item"><i class="swatch-node swatch-node-idle"></i> Node Persimpangan</span>
+              <span class="legend-item"><i class="swatch-node swatch-node-active"></i> Node Aktif</span>
+              <span class="legend-item"><i class="swatch-node swatch-node-bfs"></i> BFS (Per-Level)</span>
+              <span class="legend-item"><i class="swatch-node swatch-node-dfs"></i> DFS (Cabang)</span>
+              <span class="legend-item"><i class="swatch-node swatch-node-backtrack"></i> DFS (Backtrack)</span>
+              <span class="legend-item"><i class="swatch swatch-bfs"></i> Jalur BFS</span>
+              <span class="legend-item"><i class="swatch swatch-dfs"></i> Jalur DFS</span>
             </div>
           </div>
         </div>
@@ -151,8 +155,8 @@
                 <span>Tampil Rute DFS</span>
               </label>
               <label class="toggle-chip">
-                <input type="checkbox" id="toggleGraphLayer" />
-                <span>Graf Persimpangan</span>
+                <input type="checkbox" id="toggleGraphLayer" checked />
+                <span>Graf Node &amp; Edge</span>
               </label>
             </div>
 
@@ -174,9 +178,9 @@
                 <p class="panel-subtitle" id="animStatusText">Hitung rute dahulu untuk memutar animasi.</p>
               </div>
               <select id="animAlgoSelect" class="select-sm" aria-label="Pilih algoritma animasi">
-                <option value="BOTH">BFS &amp; DFS</option>
-                <option value="BFS">BFS Saja</option>
-                <option value="DFS">DFS Saja</option>
+                <option value="BOTH">BFS lalu DFS</option>
+                <option value="BFS">BFS (Per-Level)</option>
+                <option value="DFS">DFS (Backtrack)</option>
               </select>
             </div>
 
@@ -186,37 +190,45 @@
               <button type="button" id="animStepBtn" class="btn btn-ghost btn-sm" disabled>+1 Step</button>
               <button type="button" id="animResetBtn" class="btn btn-ghost btn-sm" disabled>Ulang</button>
               <select id="animSpeedSelect" class="select-sm" aria-label="Kecepatan animasi">
-                <option value="60">1x</option>
-                <option value="22">3x</option>
-                <option value="6">6x</option>
+                <option value="110">1x</option>
+                <option value="35">3x</option>
+                <option value="12">6x</option>
+                <option value="4">10x</option>
               </select>
             </div>
             <div class="anim-progress-track">
               <div id="animProgressFill" class="anim-progress-fill"></div>
+            </div>
+            <div id="animLiveBox" class="anim-live-box hidden">
+              <div class="anim-live-top">
+                <span id="animPhaseBadge" class="badge badge-bfs">-</span>
+                <span id="animCounterText" class="anim-counter-text">Node: 0 | Edge: 0</span>
+              </div>
+              <p id="animDetailText" class="anim-detail-text">-</p>
             </div>
           </div>
 
           <!-- Grid Kartu Metrik Ringkas (2 Kolom, Anti-Tumpuk) -->
           <div class="metrics-grid-2col">
             <div class="metric-card metric-bfs">
-              <span class="metric-label">Jarak Rute BFS</span>
+              <span class="metric-label">Total Jarak BFS</span>
               <strong class="metric-value" id="cardBfsDist">-</strong>
               <span class="metric-meta" id="cardBfsMeta">Menunggu hitung</span>
             </div>
             <div class="metric-card metric-dfs">
-              <span class="metric-label">Jarak Rute DFS</span>
+              <span class="metric-label">Total Jarak DFS</span>
               <strong class="metric-value" id="cardDfsDist">-</strong>
               <span class="metric-meta" id="cardDfsMeta">Menunggu hitung</span>
             </div>
             <div class="metric-card">
-              <span class="metric-label">Simpul / Eksplorasi BFS</span>
+              <span class="metric-label">Node Dikunjungi &amp; Edge BFS</span>
               <strong class="metric-value" id="cardBfsNodes">-</strong>
-              <span class="metric-meta" id="cardBfsTime">Waktu: -</span>
+              <span class="metric-meta" id="cardBfsTime">Level &amp; Waktu: -</span>
             </div>
             <div class="metric-card">
-              <span class="metric-label">Simpul / Eksplorasi DFS</span>
+              <span class="metric-label">Node Dikunjungi &amp; Edge DFS</span>
               <strong class="metric-value" id="cardDfsNodes">-</strong>
-              <span class="metric-meta" id="cardDfsTime">Waktu: -</span>
+              <span class="metric-meta" id="cardDfsTime">Backtrack &amp; Waktu: -</span>
             </div>
           </div>
 

@@ -1,2 +1,2 @@
 # Log Revisi Aktif
-Tidak ada revisi tertunda. Seluruh perubahan 8 titik tujuan pengantaran telah diterapkan dan disinkronkan ke `prd.md`.
+Tidak ada revisi tertunda. Seluruh peningkatan visualisasi graf node persimpangan, edge jalan, level BFS, dan backtracking DFS telah diterapkan serta disinkronkan ke `prd.md`.
