@@ -437,11 +437,6 @@ select:focus-visible {
   border: 1.5px solid #475569;
 }
 
-.swatch-node-idle {
-  background: #cbd5e1;
-  border-color: #64748b;
-}
-
 .swatch-node-active {
   background: #facc15;
   border-color: #854d0e;

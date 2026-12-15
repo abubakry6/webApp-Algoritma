@@ -337,24 +337,12 @@
     el.cardDfsTime.textContent = 'Backtrack & Waktu: -';
   }
 
-  function getDefaultNodeStyle() {
-    return {
-      radius: 4,
-      color: '#475569',
-      weight: 1,
-      fillColor: '#cbd5e1',
-      fillOpacity: 0.9
-    };
-  }
-
   /**
-   * Menggambar jaringan graf jalan asli OpenStreetMap (node persimpangan & edge jalan).
+   * Menggambar jaringan edge jalan asli OpenStreetMap (tanpa node abu-abu idle).
    */
   function renderGraphEdgesLayer() {
     graphLayer.clearLayers();
     edgePolylines.clear();
-    nodeMarkers.clear();
-    nodeStates.clear();
     if (!state.graph) return;
 
     state.graph.edges.forEach((edge, edgeId) => {
@@ -362,7 +350,7 @@
         renderer: canvasRenderer,
         color: '#94a3b8',
         weight: 2,
-        opacity: 0.55
+        opacity: 0.45
       });
 
       poly.bindTooltip('Edge ' + edge.name + ' (' + Math.round(edge.distM) + ' m)', {
@@ -371,17 +359,6 @@
 
       poly.addTo(graphLayer);
       edgePolylines.set(edgeId, poly);
-    });
-
-    const idleStyle = getDefaultNodeStyle();
-    state.graph.nodes.forEach((node, nodeId) => {
-      const degree = (state.graph.adj.get(nodeId) || []).length;
-      const cm = L.circleMarker([node.lat, node.lng], Object.assign({ renderer: canvasRenderer }, idleStyle));
-      const baseTip = 'Node Persimpangan #' + nodeId + ' (' + degree + ' jalan terhubung)';
-      cm.bindTooltip(baseTip);
-      cm.addTo(graphLayer);
-      nodeMarkers.set(nodeId, cm);
-      nodeStates.set(nodeId, Object.assign({ baseTip }, idleStyle));
     });
 
     toggleGraphLayerVisibility();
@@ -522,27 +499,35 @@
   }
 
   function resetAllNodeColors() {
-    const idleStyle = getDefaultNodeStyle();
-    nodeMarkers.forEach((cm, nodeId) => {
-      cm.setStyle(idleStyle);
-      const prevState = nodeStates.get(nodeId);
-      const baseTip = prevState ? prevState.baseTip : 'Node #' + nodeId;
-      nodeStates.set(nodeId, Object.assign({ baseTip }, idleStyle));
-      cm.setTooltipContent(baseTip);
-    });
+    nodeMarkers.clear();
+    nodeStates.clear();
     state.anim.lastActiveNodeId = null;
   }
 
   function settleNodeVisual(nodeId, style, tooltipSuffix) {
-    const cm = nodeMarkers.get(nodeId);
-    const st = nodeStates.get(nodeId);
-    if (!cm || !st) return;
-    const nextState = Object.assign({}, st, style);
-    nodeStates.set(nodeId, nextState);
-    cm.setStyle(style);
-    if (tooltipSuffix) {
-      cm.setTooltipContent(st.baseTip + ' — ' + tooltipSuffix);
+    if (!state.graph) return;
+    const node = state.graph.nodes.get(nodeId);
+    if (!node) return;
+
+    const degree = (state.graph.adj.get(nodeId) || []).length;
+    const baseTip = 'Node Persimpangan #' + nodeId + ' (' + degree + ' jalan terhubung)';
+    const fullTip = tooltipSuffix ? baseTip + ' — ' + tooltipSuffix : baseTip;
+
+    let cm = nodeMarkers.get(nodeId);
+    if (!cm) {
+      cm = L.circleMarker(
+        [node.lat, node.lng],
+        Object.assign({ renderer: canvasRenderer }, style)
+      );
+      cm.bindTooltip(fullTip);
+      cm.addTo(animLayer);
+      nodeMarkers.set(nodeId, cm);
+    } else {
+      cm.setStyle(style);
+      cm.setTooltipContent(fullTip);
     }
+
+    nodeStates.set(nodeId, Object.assign({ baseTip }, style));
   }
 
   function highlightActiveNode(nodeId) {
@@ -630,12 +615,6 @@
       state.anim.backtrackCount = 0;
     }
     state.anim.lastAlgo = step.algo;
-
-    // Pastikan layer graf terlihat saat animasi memvisualisasikan node
-    if (!el.toggleGraphLayer.checked) {
-      el.toggleGraphLayer.checked = true;
-      toggleGraphLayerVisibility();
-    }
 
     if (step.startNodeId && !state.anim.visitedNodes.has(step.startNodeId)) {
       state.anim.visitedNodes.add(step.startNodeId);
