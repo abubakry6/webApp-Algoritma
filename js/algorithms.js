@@ -184,11 +184,13 @@ const LogiAlgorithms = (() => {
   }
 
   /**
-   * Menjalankan Depth-First Search (DFS) iteratif dengan pelacakan eksplorasi cabang
-   * terdalam (EXPLORE) serta proses mundur dari jalan buntu (BACKTRACK).
+   * Menjalankan Guided Depth-First Search (DFS) iteratif dengan prioritas arah tujuan
+   * pada stack LIFO serta pelacakan eksplorasi cabang & backtracking.
    */
   function runDfsSegment(graph, startId, goalId) {
     const t0 = performance.now();
+    const goalNode = graph.nodes.get(goalId);
+    const canMeasure = Boolean(goalNode && typeof LogiGraphModel !== 'undefined');
 
     if (startId === goalId) {
       const n = graph.nodes.get(startId);
@@ -204,6 +206,7 @@ const LogiAlgorithms = (() => {
         maxLevel: 0,
         backtrackCount: 0,
         visitedOrder: [],
+        pathSteps: [],
         durationMs: performance.now() - t0
       };
     }
@@ -272,11 +275,33 @@ const LogiAlgorithms = (() => {
         phase: 'EXIT'
       });
 
-      const neighbors = graph.adj.get(curr) || [];
-      for (let i = neighbors.length - 1; i >= 0; i--) {
-        const edge = neighbors[i];
+      const rawNeighbors = graph.adj.get(curr) || [];
+      const candidates = [];
+      for (let i = 0; i < rawNeighbors.length; i++) {
+        const edge = rawNeighbors[i];
         if (visited.has(edge.to)) continue;
+        let goalDist = 0;
+        if (canMeasure) {
+          const nNode = graph.nodes.get(edge.to);
+          if (nNode) {
+            goalDist = LogiGraphModel.haversineMeters(
+              nNode.lat,
+              nNode.lng,
+              goalNode.lat,
+              goalNode.lng
+            );
+          }
+        }
+        candidates.push({ edge, goalDist });
+      }
 
+      // Urutkan jarak ke tujuan secara menurun agar cabang searah tujuan berada di puncak stack LIFO
+      if (canMeasure && candidates.length > 1) {
+        candidates.sort((a, b) => b.goalDist - a.goalDist);
+      }
+
+      for (let i = 0; i < candidates.length; i++) {
+        const edge = candidates[i].edge;
         stack.push({
           nodeId: edge.to,
           parentInfo: {

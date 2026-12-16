@@ -860,9 +860,9 @@
         shorter +
         '. Secara teori, BFS menjamin jumlah persimpangan paling sedikit (' +
         bfs.totalEdgeCount +
-        ' ruas), sedangkan DFS menelusuri kedalaman cabang lebih dulu (' +
+        ' ruas), sedangkan Guided DFS menggunakan stack LIFO yang memprioritaskan cabang searah titik tujuan (' +
         dfs.totalEdgeCount +
-        ' ruas) sehingga rutenya cenderung lebih panjang meskipun terkadang mengeksplorasi lebih sedikit simpul.';
+        ' ruas) agar penelusuran tetap ringkas dan tidak berkeliling kota tanpa arah.';
     }
 
     // Tabel Komparasi
@@ -895,7 +895,7 @@
         'Kedalaman / Perilaku Penelusuran',
         'Max Level ' + bfs.maxLevel,
         'Kedalaman ' + dfs.maxLevel + ' (' + dfs.totalBacktracks + 'x Backtrack)',
-        'BFS melebar per level; DFS masuk cabang terdalam lalu mundur jika buntu'
+        'BFS melebar per level; Guided DFS memprioritaskan cabang searah tujuan pada stack LIFO'
       ],
       [
         'Waktu Komputasi Algoritma',
