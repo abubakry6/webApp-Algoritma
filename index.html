@@ -121,9 +121,8 @@
 
             <div class="map-legend">
               <span class="legend-item"><i class="swatch-node swatch-node-active"></i> Node Aktif</span>
-              <span class="legend-item"><i class="swatch-node swatch-node-bfs"></i> BFS (Per-Level)</span>
-              <span class="legend-item"><i class="swatch-node swatch-node-dfs"></i> DFS (Cabang)</span>
-              <span class="legend-item"><i class="swatch-node swatch-node-backtrack"></i> DFS (Backtrack)</span>
+              <span class="legend-item"><i class="swatch-node swatch-node-bfs"></i> Node Jalur BFS</span>
+              <span class="legend-item"><i class="swatch-node swatch-node-dfs"></i> Node Jalur DFS</span>
               <span class="legend-item"><i class="swatch swatch-bfs"></i> Jalur BFS</span>
               <span class="legend-item"><i class="swatch swatch-dfs"></i> Jalur DFS</span>
             </div>
@@ -154,7 +153,7 @@
                 <span>Tampil Rute DFS</span>
               </label>
               <label class="toggle-chip">
-                <input type="checkbox" id="toggleGraphLayer" checked />
+                <input type="checkbox" id="toggleGraphLayer" />
                 <span>Garis Edge Jalan</span>
               </label>
             </div>
@@ -178,8 +177,8 @@
               </div>
               <select id="animAlgoSelect" class="select-sm" aria-label="Pilih algoritma animasi">
                 <option value="BOTH">BFS lalu DFS</option>
-                <option value="BFS">BFS (Per-Level)</option>
-                <option value="DFS">DFS (Backtrack)</option>
+                <option value="BFS">BFS (Jalur Tujuan)</option>
+                <option value="DFS">DFS (Jalur Tujuan)</option>
               </select>
             </div>
 

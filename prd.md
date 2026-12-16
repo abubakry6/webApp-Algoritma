@@ -162,8 +162,9 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
   - Peta jalan bersifat **read-only** murni mengikuti jaringan jalan asli OpenStreetMap (pengguna tidak dapat memblokir, memodifikasi, atau mengubah ruas jalan).
   - Jaringan jalan OSM disederhanakan ke simpul persimpangan (`nodes`) dan ruas penghubung (`edges`, digambar sebagai garis penghubung di Canvas) pada komponen terhubung terbesar, dengan jarak nyata Haversine (meter/km). Titik node persimpangan hanya dirender secara dinamis saat dikunjungi/aktif selama penelusuran BFS atau DFS (tanpa node abu-abu *idle*).
   - Multi-Tujuan diselesaikan berurutan per segmen menggunakan `LogiAlgorithms.runMultiStop`:
-    - **BFS (`runBfsSegment`):** Melacak `level` kunjungan per simpul (`Level 0`, `Level 1`, dst.) dan mewarnai node sesuai gradasi spektrum level selama animasi langkah.
-    - **DFS (`runDfsSegment`):** Melacak fase masuk cabang terdalam (`EXPLORE`, hijau emerald) serta fase mundur dari jalan buntu (`BACKTRACK`, amber putus-putus) beserta `backtrackCount`.
+    - **BFS (`runBfsSegment`):** Melacak `level` kunjungan per simpul (`Level 0`, `Level 1`, dst.), `maxLevel`, serta mengekstrak `pathSteps` jalur terpilih.
+    - **DFS (`runDfsSegment`):** Melacak fase masuk cabang terdalam (`EXPLORE`) serta fase mundur dari jalan buntu (`BACKTRACK`) beserta `backtrackCount`, serta mengekstrak `pathSteps` jalur terpilih.
+    - **Animasi Peta (Fokus Jalur Langsung):** Animasi langkah memutar `allPathSteps` secara langsung dari Gudang menuju Tujuan 1..8 tanpa menggambar garis penelusuran cabang samping lainnya (sementara layer `Garis Edge Jalan` default tidak aktif agar tampilan peta bersih).
     - Metrik menampilkan **Jumlah Node Dikunjungi**, **Jumlah Edge (Rute & Eksplorasi)**, **Total Jarak (km)**, **Max Level / Backtrack**, dan **Waktu (ms)**.
 - **Log Pembaruan Resmi:**
   - `2026-12-15`: Penyusunan Blueprint awal `prd.md` dan implementasi lengkap modul Web App **LogiGraph**.
@@ -172,6 +173,7 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
   - `2026-12-15`: Penambahan kapasitas setiap rute tetap menjadi **8 titik tujuan pengantaran** (1 Gudang + Tujuan 1 s.d. Tujuan 8).
   - `2026-12-16`: Peningkatan visualisasi graf (Canvas node persimpangan & edge jalan), pewarnaan node sesuai urutan penelusuran, pelacakan level-by-level BFS, serta visualisasi cabang terdalam dan *backtracking* DFS pada animasi langkah.
   - `2026-12-16`: Penghapusan node graf abu-abu *idle* agar peta bersih; node persimpangan dirender dinamis berwarna hanya saat dikunjungi oleh BFS atau DFS.
+  - `2026-12-16`: Perubahan animasi menjadi **Fokus Jalur Langsung (`allPathSteps`)** ke titik-titik tujuan tanpa menggambar cabang jalan lainnya (hitungan metrik BFS & DFS tetap murni).
 
 
 

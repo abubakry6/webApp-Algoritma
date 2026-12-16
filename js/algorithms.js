@@ -13,6 +13,7 @@ const LogiAlgorithms = (() => {
     const nodeIds = [];
     const edgeIds = [];
     const coords = [];
+    const pathSteps = [];
     let totalDistM = 0;
 
     let curr = goalId;
@@ -32,11 +33,22 @@ const LogiAlgorithms = (() => {
     }
 
     nodeIds.push(startId);
+    let stepNum = 0;
     for (let i = revSteps.length - 1; i >= 0; i--) {
       const step = revSteps[i];
+      stepNum++;
       nodeIds.push(step.nodeId);
       edgeIds.push(step.edgeId);
       totalDistM += step.distM;
+
+      pathSteps.push({
+        stepNumber: stepNum,
+        fromId: step.fromId,
+        toId: step.nodeId,
+        edgeId: step.edgeId,
+        distM: step.distM,
+        coords: step.edgeCoords
+      });
 
       if (Array.isArray(step.edgeCoords)) {
         for (let c = 0; c < step.edgeCoords.length; c++) {
@@ -50,6 +62,7 @@ const LogiAlgorithms = (() => {
       nodeIds,
       edgeIds,
       coords,
+      pathSteps,
       totalDistM,
       edgeCount: edgeIds.length
     };
@@ -165,6 +178,7 @@ const LogiAlgorithms = (() => {
       maxLevel,
       backtrackCount: 0,
       visitedOrder,
+      pathSteps: path.pathSteps,
       durationMs
     };
   }
@@ -308,6 +322,7 @@ const LogiAlgorithms = (() => {
       maxLevel: maxDepth,
       backtrackCount,
       visitedOrder,
+      pathSteps: path.pathSteps,
       durationMs
     };
   }
@@ -320,6 +335,7 @@ const LogiAlgorithms = (() => {
     const segments = [];
     const combinedCoords = [];
     const allVisitedOrder = [];
+    const allPathSteps = [];
     let totalDistM = 0;
     let totalEdgeCount = 0;
     let totalVisitedCount = 0;
@@ -368,6 +384,21 @@ const LogiAlgorithms = (() => {
         allReached = false;
         unreachableSegments.push(fromStop.label + ' -> ' + toStop.label);
       } else {
+        const segSteps = segResult.pathSteps || [];
+        for (let p = 0; p < segSteps.length; p++) {
+          allPathSteps.push(
+            Object.assign(
+              {
+                algo: algoType,
+                segmentIndex: i,
+                fromLabel: fromStop.label,
+                toLabel: toStop.label,
+                startNodeId: fromStop.nodeId
+              },
+              segSteps[p]
+            )
+          );
+        }
         totalDistM += segResult.totalDistM;
         totalEdgeCount += segResult.edgeCount;
         for (let c = 0; c < segResult.coords.length; c++) {
@@ -384,6 +415,7 @@ const LogiAlgorithms = (() => {
       segments,
       combinedCoords,
       allVisitedOrder,
+      allPathSteps,
       totalDistM,
       totalDistKm: Number((totalDistM / 1000).toFixed(2)),
       totalEdgeCount,

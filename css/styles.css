@@ -452,11 +452,6 @@ select:focus-visible {
   border-color: #065f46;
 }
 
-.swatch-node-backtrack {
-  background: #f59e0b;
-  border-color: #b45309;
-}
-
 /* Sidebar */
 .sidebar-column {
   display: flex;
