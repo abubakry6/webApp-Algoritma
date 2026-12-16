@@ -1,2 +1,2 @@
 # Log Revisi Aktif
-Tidak ada revisi tertunda. Perubahan mode 1 Start ke 1 Goal terpilih telah diterapkan dan disinkronkan ke `prd.md`.
+Tidak ada revisi tertunda. Perubahan 8 jalur berurutan menuju 1 GOAL akhir telah diterapkan dan disinkronkan ke `prd.md`.

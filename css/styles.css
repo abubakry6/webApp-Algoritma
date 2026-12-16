@@ -469,6 +469,10 @@ select:focus-visible {
   background: #1d4ed8;
 }
 
+.swatch-checkpoint {
+  background: #334155;
+}
+
 .swatch-goal {
   background: #059669;
 }
@@ -505,23 +509,6 @@ select:focus-visible {
   color: var(--slate-500);
 }
 
-.goal-picker-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin-bottom: 0.65rem;
-}
-
-.goal-picker-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--slate-700);
-}
-
-.goal-picker-select {
-  width: 100%;
-}
-
 .stops-list {
   list-style: none;
   margin: 0 0 0.75rem;
@@ -529,7 +516,7 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  max-height: 250px;
+  max-height: 270px;
   overflow-y: auto;
 }
 
@@ -548,15 +535,6 @@ select:focus-visible {
 .stop-item:hover {
   border-color: var(--border-strong);
   background: #ffffff;
-}
-
-.stop-item.selectable {
-  cursor: pointer;
-}
-
-.stop-item.selected-goal {
-  background: var(--dfs-soft);
-  border-color: #10b981;
 }
 
 .stop-info {
@@ -579,9 +557,9 @@ select:focus-visible {
   color: #1e40af;
 }
 
-.stop-badge-candidate {
+.stop-badge-checkpoint {
   background: #e2e8f0;
-  color: #475569;
+  color: #334155;
 }
 
 .stop-badge-stop {
@@ -1137,6 +1115,10 @@ select:focus-visible {
 
 .pin-warehouse {
   background: #1d4ed8;
+}
+
+.pin-checkpoint {
+  background: #334155;
 }
 
 .pin-stop {

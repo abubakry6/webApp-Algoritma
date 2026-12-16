@@ -11,9 +11,8 @@
   const state = {
     activeTab: 'mapTab',
     selectedRouteId: null,
-    selectedGoalId: null,
     currentAreaName: '',
-    stops: [], // 1 START + 8 kandidat tujuan (read-only dari LogiFixedRoutes)
+    stops: [], // 1 START + 7 Pos + 1 GOAL (read-only dari LogiFixedRoutes)
     graph: null,
     bfsResult: null,
     dfsResult: null,
@@ -65,7 +64,6 @@
 
     el.fixedRouteSelect = document.getElementById('fixedRouteSelect');
     el.fixedRouteDesc = document.getElementById('fixedRouteDesc');
-    el.goalSelect = document.getElementById('goalSelect');
 
     el.mapLoadingOverlay = document.getElementById('mapLoadingOverlay');
     el.mapLoadingText = document.getElementById('mapLoadingText');
@@ -232,59 +230,6 @@
     }
   }
 
-  function getActiveStartAndGoal() {
-    const warehouse = state.stops.find((s) => s.role === 'warehouse');
-    const goal =
-      state.stops.find((s) => s.role === 'stop' && s.id === state.selectedGoalId) ||
-      state.stops.find((s) => s.role === 'stop');
-    if (!warehouse || !goal) return [];
-    return [
-      warehouse,
-      Object.assign({}, goal, {
-        label: goal.label.replace(/^GOAL \d+ — /, 'GOAL — ')
-      })
-    ];
-  }
-
-  function populateGoalDropdown() {
-    el.goalSelect.innerHTML = '';
-    for (let i = 0; i < state.stops.length; i++) {
-      const s = state.stops[i];
-      if (s.role !== 'stop') continue;
-      const opt = document.createElement('option');
-      opt.value = s.id;
-      opt.textContent = s.label;
-      el.goalSelect.appendChild(opt);
-    }
-    if (state.selectedGoalId) {
-      el.goalSelect.value = state.selectedGoalId;
-    }
-  }
-
-  function selectGoal(goalId) {
-    const candidate = state.stops.find((s) => s.role === 'stop' && s.id === goalId);
-    if (!candidate) return;
-    state.selectedGoalId = candidate.id;
-    el.goalSelect.value = candidate.id;
-
-    state.bfsResult = null;
-    state.dfsResult = null;
-    state.lastRunKey = null;
-    state.viewCache.analysisKey = null;
-    el.saveHistoryBtn.disabled = true;
-
-    invalidateGraphOnly();
-    resetMetricCards();
-    renderStopsUI();
-    renderMarkers();
-
-    const activePair = getActiveStartAndGoal();
-    if (map && activePair.length === 2) {
-      const bounds = L.latLngBounds(activePair.map((s) => [s.lat, s.lng]));
-      map.fitBounds(bounds.pad(0.35));
-    }
-  }
-
   function selectFixedRoute(routeId) {
     const route = LogiFixedRoutes.getRouteById(routeId);
     state.selectedRouteId = route.id;
@@ -297,13 +242,23 @@
       lng: s.lng
     }));
 
-    const firstStop = state.stops.find((s) => s.role === 'stop');
-    state.selectedGoalId = firstStop ? firstStop.id : null;
-
     el.fixedRouteSelect.value = route.id;
     el.fixedRouteDesc.textContent = route.description;
-    populateGoalDropdown();
-    selectGoal(state.selectedGoalId);
+    state.bfsResult = null;
+    state.dfsResult = null;
+    state.lastRunKey = null;
+    state.viewCache.analysisKey = null;
+    el.saveHistoryBtn.disabled = true;
+
+    invalidateGraphOnly();
+    resetMetricCards();
+    renderStopsUI();
+    renderMarkers();
+
+    if (map && state.stops.length >= 2) {
+      const bounds = L.latLngBounds(state.stops.map((s) => [s.lat, s.lng]));
+      map.fitBounds(bounds.pad(0.25));
+    }
   }
 
   function invalidateGraphOnly() {
@@ -321,13 +276,17 @@
     if (!markersLayer) return;
     markersLayer.clearLayers();
 
-    const activePair = getActiveStartAndGoal();
-    for (let i = 0; i < activePair.length; i++) {
-      const s = activePair[i];
+    for (let i = 0; i < state.stops.length; i++) {
+      const s = state.stops[i];
       const isWarehouse = s.role === 'warehouse';
-      const badgeText = isWarehouse ? 'START' : 'GOAL';
-      const cls = isWarehouse ? 'pin-marker pin-warehouse' : 'pin-marker pin-stop';
-      const width = isWarehouse ? 54 : 52;
+      const isGoal = s.role === 'goal' || (!isWarehouse && i === state.stops.length - 1);
+      const badgeText = isWarehouse ? 'START' : isGoal ? 'GOAL' : String(i);
+      const cls = isWarehouse
+        ? 'pin-marker pin-warehouse'
+        : isGoal
+        ? 'pin-marker pin-stop'
+        : 'pin-marker pin-checkpoint';
+      const width = isWarehouse ? 54 : isGoal ? 52 : 28;
       const height = 26;
 
       const icon = L.divIcon({
@@ -361,18 +320,10 @@
     for (let i = 0; i < state.stops.length; i++) {
       const s = state.stops[i];
       const isWarehouse = s.role === 'warehouse';
-      const isSelectedGoal = !isWarehouse && s.id === state.selectedGoalId;
+      const isGoal = s.role === 'goal' || (!isWarehouse && i === state.stops.length - 1);
 
       const li = document.createElement('li');
-      li.className =
-        'stop-item' +
-        (!isWarehouse ? ' selectable' : '') +
-        (isSelectedGoal ? ' selected-goal' : '');
-
-      if (!isWarehouse) {
-        li.title = 'Klik untuk memilih titik ini sebagai 1 GOAL tujuan';
-        li.addEventListener('click', () => selectGoal(s.id));
-      }
+      li.className = 'stop-item';
 
       const info = document.createElement('div');
       info.className = 'stop-info';
@@ -382,10 +333,10 @@
         'stop-badge ' +
         (isWarehouse
           ? 'stop-badge-warehouse'
-          : isSelectedGoal
+          : isGoal
           ? 'stop-badge-stop'
-          : 'stop-badge-candidate');
-      badge.textContent = isSelectedGoal ? s.label + ' (AKTIF)' : s.label;
+          : 'stop-badge-checkpoint');
+      badge.textContent = s.label;
 
       const coords = document.createElement('span');
       coords.className = 'stop-coords';
@@ -450,10 +401,11 @@
    * Memuat jaringan jalan OpenStreetMap dan menjalankan BFS + DFS.
    */
   async function handleRunRouting() {
-    const activePair = getActiveStartAndGoal();
+    const hasWarehouse = state.stops.some((s) => s.role === 'warehouse');
+    const hasTargets = state.stops.some((s) => s.role === 'stop' || s.role === 'goal');
 
-    if (activePair.length < 2) {
-      showToast('Pilih 1 titik START (Gudang) dan 1 titik GOAL terlebih dahulu.', 'error');
+    if (!hasWarehouse || !hasTargets) {
+      showToast('Titik START dan tujuan rute belum lengkap.', 'error');
       return;
     }
 
@@ -461,10 +413,10 @@
     setMapLoading(true, 'Mengambil jaringan jalan asli OpenStreetMap...');
 
     try {
-      const { osmJson, fromCache } = await LogiMapService.fetchRoadNetwork(activePair, false);
+      const { osmJson, fromCache } = await LogiMapService.fetchRoadNetwork(state.stops, false);
       setMapLoading(true, 'Menyusun graf persimpangan & menjalankan BFS / DFS...');
 
-      state.graph = LogiGraphModel.buildRoadGraph(osmJson, activePair);
+      state.graph = LogiGraphModel.buildRoadGraph(osmJson, state.stops);
       renderGraphEdgesLayer();
       computeAndDrawRoutes();
 
@@ -489,15 +441,14 @@
     if (!state.graph) return;
     stopAnimation(true);
 
-    const activePair = getActiveStartAndGoal();
     const orderedSnapped = [];
-    for (let i = 0; i < activePair.length; i++) {
-      const targetId = activePair[i].id;
+    for (let i = 0; i < state.stops.length; i++) {
+      const targetId = state.stops[i].id;
       const found = state.graph.snappedStops.find((s) => s.id === targetId);
       if (found) {
         orderedSnapped.push({
           id: found.id,
-          label: activePair[i].label,
+          label: state.stops[i].label,
           role: found.role,
           nodeId: found.nodeId
         });
@@ -812,10 +763,9 @@
       catatan = 'DFS kebetulan menemukan jalur lebih pendek dibanding BFS.';
     }
 
-    const activePair = getActiveStartAndGoal();
     return {
       namaArea: state.currentAreaName,
-      daftarTitik: activePair.map((s) => ({
+      daftarTitik: state.stops.map((s) => ({
         id: s.id,
         role: s.role,
         label: s.label,
@@ -1163,7 +1113,6 @@
       }));
       el.fixedRouteSelect.value = matchedRoute.id;
       el.fixedRouteDesc.textContent = matchedRoute.description;
-      populateGoalDropdown();
     } else {
       state.stops = rec.daftarTitik.map((t) => ({
         id: t.id,
@@ -1172,22 +1121,16 @@
         lat: t.lat,
         lng: t.lng
       }));
-      populateGoalDropdown();
     }
-
-    const savedGoal = rec.daftarTitik.find((t) => t.role === 'stop');
-    state.selectedGoalId = savedGoal ? savedGoal.id : 'S1';
-    el.goalSelect.value = state.selectedGoalId;
 
     invalidateGraphOnly();
     renderStopsUI();
     renderMarkers();
     switchTab('mapTab');
 
-    const activePair = getActiveStartAndGoal();
-    if (activePair.length >= 2) {
-      const bounds = L.latLngBounds(activePair.map((s) => [s.lat, s.lng]));
-      map.fitBounds(bounds.pad(0.35));
+    if (state.stops.length >= 2) {
+      const bounds = L.latLngBounds(state.stops.map((s) => [s.lat, s.lng]));
+      map.fitBounds(bounds.pad(0.25));
     }
     handleRunRouting();
   }
@@ -1207,9 +1150,6 @@
 
     el.fixedRouteSelect.addEventListener('change', () => {
       selectFixedRoute(el.fixedRouteSelect.value);
-    });
-    el.goalSelect.addEventListener('change', () => {
-      selectGoal(el.goalSelect.value);
     });
 
     document.addEventListener('click', (ev) => {

@@ -121,7 +121,8 @@
 
             <div class="map-legend">
               <span class="legend-item"><i class="swatch-pill swatch-start">START</i> Gudang Asal</span>
-              <span class="legend-item"><i class="swatch-pill swatch-goal">GOAL</i> Tujuan Terpilih</span>
+              <span class="legend-item"><i class="swatch-pill swatch-checkpoint">1-7</i> Pos Pengantaran</span>
+              <span class="legend-item"><i class="swatch-pill swatch-goal">GOAL</i> Tujuan Akhir</span>
               <span class="legend-item"><i class="swatch-node swatch-node-active"></i> Node Aktif</span>
               <span class="legend-item"><i class="swatch-node swatch-node-bfs"></i> Node Jalur BFS</span>
               <span class="legend-item"><i class="swatch-node swatch-node-dfs"></i> Node Jalur DFS</span>
@@ -137,15 +138,10 @@
           <div class="card panel-card">
             <div class="panel-header">
               <div>
-                <h2 class="panel-title">Titik Start (Gudang) &amp; 1 Goal</h2>
-                <p class="panel-subtitle" id="modeHintText">Tersedia 8 kandidat tujuan; pilih 1 Goal saja sebagai target dari START.</p>
+                <h2 class="panel-title">Titik Start, 7 Pos &amp; 1 Goal</h2>
+                <p class="panel-subtitle" id="modeHintText">1 START (Gudang) -&gt; Pos 1..7 -&gt; 1 GOAL akhir (8 jalur berurutan, terkunci).</p>
               </div>
-              <span class="badge badge-slate">1 Goal</span>
-            </div>
-
-            <div class="goal-picker-row">
-              <label for="goalSelect" class="goal-picker-label">Pilih 1 Goal Tujuan:</label>
-              <select id="goalSelect" class="select-md goal-picker-select"></select>
+              <span class="badge badge-slate">8 Jalur</span>
             </div>
 
             <ul id="stopsList" class="stops-list"></ul>

@@ -158,10 +158,10 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
   - `LogiGraphRiwayatPengiriman` di `localStorage` dengan ID sekuensial `LOG-YYYYMMDD-XXX` (`MAX + 1`) dan query Search/Filter/Pagination (`ALL`, `BFS_CLOSER`, `DFS_CLOSER`) di `js/storage.js`.
   - `LogiGraphCacheJaringanJalan` di `localStorage` (maksimal 3 area terakhir) untuk efisiensi query Overpass API.
 - **Logika Bisnis & Formula Hitung Berlaku:**
-  - Daftar rute pengantaran ditetapkan permanen (*read-only / Object.freeze*) di `js/fixedRoutes.js` (`RUTE-BDG-01`, `RUTE-JKT-01`, `RUTE-BDG-02`), masing-masing menyediakan **1 titik `START` (Gudang)** dan **8 kandidat tujuan (`S1` s.d. `S8`)**. Pengguna memilih **1 `GOAL` saja** (melalui `#goalSelect` atau klik kandidat di sidebar), dan peta hanya menampilkan 2 pin (`START` & `GOAL`).
+  - Daftar rute pengantaran ditetapkan permanen (*read-only / Object.freeze*) di `js/fixedRoutes.js` (`RUTE-BDG-01`, `RUTE-JKT-01`, `RUTE-BDG-02`), masing-masing berisi **1 titik `START` (Gudang)** -> **7 Pos Pengantaran (`Pos 1` s.d. `Pos 7`)** -> **1 titik `GOAL` Akhir** (total 9 titik, 8 segmen jalur berurutan). Seluruh 8 jalur dijalankan dan ditampilkan di peta dengan hanya 1 `START` dan 1 `GOAL`.
   - Peta jalan bersifat **read-only** murni mengikuti jaringan jalan asli OpenStreetMap (pengguna tidak dapat memblokir, memodifikasi, atau mengubah ruas jalan).
   - Jaringan jalan OSM disederhanakan ke simpul persimpangan (`nodes`) dan ruas penghubung (`edges`, digambar sebagai garis penghubung di Canvas) pada komponen terhubung terbesar, dengan jarak nyata Haversine (meter/km). Titik node persimpangan hanya dirender secara dinamis saat dikunjungi/aktif selama penelusuran BFS atau DFS (tanpa node abu-abu *idle*).
-  - Pencarian rute dijalankan untuk pasangan **`START` -> 1 `GOAL` Terpilih** menggunakan `LogiAlgorithms.runMultiStop`:
+  - Pencarian rute dijalankan untuk seluruh **8 segmen berurutan (`START -> Pos 1..7 -> GOAL`)** menggunakan `LogiAlgorithms.runMultiStop`:
     - **BFS (`runBfsSegment`):** Melacak `level` kunjungan per simpul (`Level 0`, `Level 1`, dst.), `maxLevel`, serta mengekstrak `pathSteps` jalur terpilih.
     - **DFS (`runDfsSegment`):** Menggunakan **Guided DFS** (stack LIFO dengan pengurutan cabang yang memprioritaskan arah ke titik tujuan agar tidak berkeliling kota ribuan langkah), melacak `EXPLORE`, `BACKTRACK`, `backtrackCount`, serta `pathSteps`.
     - **Animasi Peta (Fokus Jalur Langsung):** Animasi langkah memutar `allPathSteps` secara langsung dari Gudang menuju Tujuan 1..8 tanpa menggambar garis penelusuran cabang samping lainnya (sementara layer `Garis Edge Jalan` default tidak aktif agar tampilan peta bersih).
@@ -177,6 +177,7 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
   - `2026-12-16`: Peningkatan `runDfsSegment` menjadi **Guided DFS** (prioritas arah tujuan pada stack LIFO) agar langkah jalur DFS tetap ringkas dan realistis.
   - `2026-12-16`: Penegasan penandaan titik **`START` (Gudang)** dan **`GOAL 1` s.d. `GOAL 8`** pada marker peta, legenda, daftar titik, animasi, dan tabel segmen.
   - `2026-12-16`: Perubahan target pencarian menjadi **1 `START` (Gudang) -> 1 `GOAL` Terpilih** dari 8 kandidat tujuan (peta hanya menampilkan 2 pin `START` & `GOAL`).
+  - `2026-12-16`: Penyesuaian kembali ke **8 jalur berurutan (`START -> Pos 1..7 -> 1 GOAL Akhir`)** agar seluruh 8 segmen jalur tetap dijalankan dan ditampilkan sekaligus dengan hanya 1 `GOAL` di akhir rute.
 
 
 
