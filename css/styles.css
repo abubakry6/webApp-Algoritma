@@ -505,6 +505,23 @@ select:focus-visible {
   color: var(--slate-500);
 }
 
+.goal-picker-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.65rem;
+}
+
+.goal-picker-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--slate-700);
+}
+
+.goal-picker-select {
+  width: 100%;
+}
+
 .stops-list {
   list-style: none;
   margin: 0 0 0.75rem;
@@ -512,7 +529,7 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  max-height: 270px;
+  max-height: 250px;
   overflow-y: auto;
 }
 
@@ -533,6 +550,15 @@ select:focus-visible {
   background: #ffffff;
 }
 
+.stop-item.selectable {
+  cursor: pointer;
+}
+
+.stop-item.selected-goal {
+  background: var(--dfs-soft);
+  border-color: #10b981;
+}
+
 .stop-info {
   display: flex;
   align-items: center;
@@ -551,6 +577,11 @@ select:focus-visible {
 .stop-badge-warehouse {
   background: #dbeafe;
   color: #1e40af;
+}
+
+.stop-badge-candidate {
+  background: #e2e8f0;
+  color: #475569;
 }
 
 .stop-badge-stop {

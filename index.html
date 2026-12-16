@@ -121,7 +121,7 @@
 
             <div class="map-legend">
               <span class="legend-item"><i class="swatch-pill swatch-start">START</i> Gudang Asal</span>
-              <span class="legend-item"><i class="swatch-pill swatch-goal">G1-8</i> Goals Tujuan</span>
+              <span class="legend-item"><i class="swatch-pill swatch-goal">GOAL</i> Tujuan Terpilih</span>
               <span class="legend-item"><i class="swatch-node swatch-node-active"></i> Node Aktif</span>
               <span class="legend-item"><i class="swatch-node swatch-node-bfs"></i> Node Jalur BFS</span>
               <span class="legend-item"><i class="swatch-node swatch-node-dfs"></i> Node Jalur DFS</span>
@@ -137,10 +137,15 @@
           <div class="card panel-card">
             <div class="panel-header">
               <div>
-                <h2 class="panel-title">Titik Start (Gudang) &amp; Goals</h2>
-                <p class="panel-subtitle" id="modeHintText">1 titik Start (Gudang) menuju 8 titik Goals secara berurutan (terkunci).</p>
+                <h2 class="panel-title">Titik Start (Gudang) &amp; 1 Goal</h2>
+                <p class="panel-subtitle" id="modeHintText">Tersedia 8 kandidat tujuan; pilih 1 Goal saja sebagai target dari START.</p>
               </div>
-              <span class="badge badge-slate">Terkunci</span>
+              <span class="badge badge-slate">1 Goal</span>
+            </div>
+
+            <div class="goal-picker-row">
+              <label for="goalSelect" class="goal-picker-label">Pilih 1 Goal Tujuan:</label>
+              <select id="goalSelect" class="select-md goal-picker-select"></select>
             </div>
 
             <ul id="stopsList" class="stops-list"></ul>
@@ -179,8 +184,8 @@
               </div>
               <select id="animAlgoSelect" class="select-sm" aria-label="Pilih algoritma animasi">
                 <option value="BOTH">BFS lalu DFS</option>
-                <option value="BFS">BFS (Start -&gt; Goals)</option>
-                <option value="DFS">DFS (Start -&gt; Goals)</option>
+                <option value="BFS">BFS (Start -&gt; Goal)</option>
+                <option value="DFS">DFS (Start -&gt; Goal)</option>
               </select>
             </div>
 

@@ -1,16 +1,16 @@
 /**
  * Daftar Rute Pengantaran Tetap (Read-Only / Terkunci) - LogiGraph
- * Setiap rute terdiri dari 1 titik START (Gudang) dan 8 titik GOALS (Tujuan 1..8)
- * pada koordinat nyata OpenStreetMap dan tidak dapat diubah oleh pengguna.
+ * Setiap area menyediakan 1 titik START (Gudang) dan 8 kandidat tujuan (S1..S8)
+ * untuk dipilih 1 GOAL tujuan saja oleh pengguna.
  */
 
 const LogiFixedRoutes = (() => {
   const ROUTES = Object.freeze([
     Object.freeze({
       id: 'RUTE-BDG-01',
-      name: 'Bandung Pusat — Start Gudang ke 8 Goals',
+      name: 'Bandung Pusat — 1 Start & 8 Kandidat Goal',
       areaName: 'Bandung Pusat',
-      description: 'Pencarian rute BFS & DFS dari START (Alun-Alun Bandung) menuju GOAL 1 (Braga) hingga GOAL 8 (Taman Lalu Lintas).',
+      description: 'Pilih 1 Goal dari 8 kandidat tujuan di Bandung Pusat sebagai target pencarian BFS & DFS dari START (Alun-Alun Bandung).',
       stops: Object.freeze([
         Object.freeze({
           id: 'W0',
@@ -79,9 +79,9 @@ const LogiFixedRoutes = (() => {
     }),
     Object.freeze({
       id: 'RUTE-JKT-01',
-      name: 'Jakarta Pusat — Start Gudang ke 8 Goals',
+      name: 'Jakarta Pusat — 1 Start & 8 Kandidat Goal',
       areaName: 'Jakarta Pusat',
-      description: 'Pencarian rute BFS & DFS dari START (Hub Gambir / Monas) menuju GOAL 1 (Istiqlal) hingga GOAL 8 (Museum Nasional).',
+      description: 'Pilih 1 Goal dari 8 kandidat tujuan di Jakarta Pusat sebagai target pencarian BFS & DFS dari START (Hub Gambir / Monas).',
       stops: Object.freeze([
         Object.freeze({
           id: 'W0',
@@ -150,9 +150,9 @@ const LogiFixedRoutes = (() => {
     }),
     Object.freeze({
       id: 'RUTE-BDG-02',
-      name: 'Bandung Selatan & Timur — Start Gudang ke 8 Goals',
+      name: 'Bandung Selatan & Timur — 1 Start & 8 Kandidat Goal',
       areaName: 'Bandung Selatan',
-      description: 'Pencarian rute BFS & DFS dari START (Hub Buahbatu) menuju GOAL 1 (Karapitan) hingga GOAL 8 (Pelajar Pejuang).',
+      description: 'Pilih 1 Goal dari 8 kandidat tujuan di Bandung Selatan/Timur sebagai target pencarian BFS & DFS dari START (Hub Buahbatu).',
       stops: Object.freeze([
         Object.freeze({
           id: 'W0',
