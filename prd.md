@@ -158,7 +158,7 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
   - `LogiGraphRiwayatPengiriman` di `localStorage` dengan ID sekuensial `LOG-YYYYMMDD-XXX` (`MAX + 1`) dan query Search/Filter/Pagination (`ALL`, `BFS_CLOSER`, `DFS_CLOSER`) di `js/storage.js`.
   - `LogiGraphCacheJaringanJalan` di `localStorage` (maksimal 3 area terakhir) untuk efisiensi query Overpass API.
 - **Logika Bisnis & Formula Hitung Berlaku:**
-  - Daftar rute pengantaran ditetapkan permanen (*read-only / Object.freeze*) di `js/fixedRoutes.js` (`RUTE-BDG-01`, `RUTE-JKT-01`, `RUTE-BDG-02`), masing-masing berisi **1 Gudang + 8 Titik Tujuan** (8 segmen multi-tujuan berurutan). Pengguna hanya memilih rute tetap yang tersedia dan tidak dapat mengklik peta, mencari lokasi lain, menambah, menggeser, mengurutkan ulang, atau menghapus titik.
+  - Daftar rute pengantaran ditetapkan permanen (*read-only / Object.freeze*) di `js/fixedRoutes.js` (`RUTE-BDG-01`, `RUTE-JKT-01`, `RUTE-BDG-02`), masing-masing berisi **1 titik `START` (Gudang) + 8 titik `GOALS` (`GOAL 1` s.d. `GOAL 8`)** (8 segmen berurutan). Pengguna hanya memilih rute tetap yang tersedia dan tidak dapat mengklik peta, mencari lokasi lain, menambah, menggeser, mengurutkan ulang, atau menghapus titik.
   - Peta jalan bersifat **read-only** murni mengikuti jaringan jalan asli OpenStreetMap (pengguna tidak dapat memblokir, memodifikasi, atau mengubah ruas jalan).
   - Jaringan jalan OSM disederhanakan ke simpul persimpangan (`nodes`) dan ruas penghubung (`edges`, digambar sebagai garis penghubung di Canvas) pada komponen terhubung terbesar, dengan jarak nyata Haversine (meter/km). Titik node persimpangan hanya dirender secara dinamis saat dikunjungi/aktif selama penelusuran BFS atau DFS (tanpa node abu-abu *idle*).
   - Multi-Tujuan diselesaikan berurutan per segmen menggunakan `LogiAlgorithms.runMultiStop`:
@@ -175,6 +175,7 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
   - `2026-12-16`: Penghapusan node graf abu-abu *idle* agar peta bersih; node persimpangan dirender dinamis berwarna hanya saat dikunjungi oleh BFS atau DFS.
   - `2026-12-16`: Perubahan animasi menjadi **Fokus Jalur Langsung (`allPathSteps`)** ke titik-titik tujuan tanpa menggambar cabang jalan lainnya (hitungan metrik BFS & DFS tetap murni).
   - `2026-12-16`: Peningkatan `runDfsSegment` menjadi **Guided DFS** (prioritas arah tujuan pada stack LIFO) agar langkah jalur DFS tetap ringkas dan realistis.
+  - `2026-12-16`: Penegasan penandaan titik **`START` (Gudang)** dan **`GOAL 1` s.d. `GOAL 8`** pada marker peta, legenda, daftar titik, animasi, dan tabel segmen.
 
 
 

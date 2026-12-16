@@ -120,6 +120,8 @@
             </div>
 
             <div class="map-legend">
+              <span class="legend-item"><i class="swatch-pill swatch-start">START</i> Gudang Asal</span>
+              <span class="legend-item"><i class="swatch-pill swatch-goal">G1-8</i> Goals Tujuan</span>
               <span class="legend-item"><i class="swatch-node swatch-node-active"></i> Node Aktif</span>
               <span class="legend-item"><i class="swatch-node swatch-node-bfs"></i> Node Jalur BFS</span>
               <span class="legend-item"><i class="swatch-node swatch-node-dfs"></i> Node Jalur DFS</span>
@@ -135,8 +137,8 @@
           <div class="card panel-card">
             <div class="panel-header">
               <div>
-                <h2 class="panel-title">Daftar Titik Pengantaran</h2>
-                <p class="panel-subtitle" id="modeHintText">Titik Gudang dan Tujuan telah ditetapkan sistem (tidak dapat diubah).</p>
+                <h2 class="panel-title">Titik Start (Gudang) &amp; Goals</h2>
+                <p class="panel-subtitle" id="modeHintText">1 titik Start (Gudang) menuju 8 titik Goals secara berurutan (terkunci).</p>
               </div>
               <span class="badge badge-slate">Terkunci</span>
             </div>
@@ -177,8 +179,8 @@
               </div>
               <select id="animAlgoSelect" class="select-sm" aria-label="Pilih algoritma animasi">
                 <option value="BOTH">BFS lalu DFS</option>
-                <option value="BFS">BFS (Jalur Tujuan)</option>
-                <option value="DFS">DFS (Jalur Tujuan)</option>
+                <option value="BFS">BFS (Start -&gt; Goals)</option>
+                <option value="DFS">DFS (Start -&gt; Goals)</option>
               </select>
             </div>
 

@@ -279,20 +279,31 @@
     for (let i = 0; i < state.stops.length; i++) {
       const s = state.stops[i];
       const isWarehouse = s.role === 'warehouse';
-      const badgeText = isWarehouse ? 'G' : String(i);
+      const badgeText = isWarehouse ? 'START' : 'G' + i;
       const cls = isWarehouse ? 'pin-marker pin-warehouse' : 'pin-marker pin-stop';
+      const width = isWarehouse ? 54 : 30;
+      const height = 26;
 
       const icon = L.divIcon({
         className: '',
-        html: '<div class="' + cls + '" style="width:28px;height:28px;">' + badgeText + '</div>',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14]
+        html:
+          '<div class="' +
+          cls +
+          '" style="width:' +
+          width +
+          'px;height:' +
+          height +
+          'px;">' +
+          badgeText +
+          '</div>',
+        iconSize: [width, height],
+        iconAnchor: [Math.round(width / 2), Math.round(height / 2)]
       });
 
       const marker = L.marker([s.lat, s.lng], { icon });
       marker.bindTooltip(s.label + ' (' + s.lat.toFixed(4) + ', ' + s.lng.toFixed(4) + ')', {
         direction: 'top',
-        offset: [0, -12]
+        offset: [0, -14]
       });
       marker.addTo(markersLayer);
     }
